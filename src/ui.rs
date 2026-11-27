@@ -157,8 +157,13 @@ impl App {
     }
 
     fn switch(&mut self, direction: isize) {
-        self.section =
+        let section =
             (self.section as isize + direction).rem_euclid(SECTIONS.len() as isize) as usize;
+        self.navigate(section);
+    }
+
+    fn navigate(&mut self, section: usize) {
+        self.section = section;
         self.row = 0;
         self.filter.clear();
         self.notice = None;
@@ -299,13 +304,16 @@ impl App {
                     self.tr("usage"),
                     percent(s.memory_percent)
                 )];
-                rows.extend(s.memory_kib.iter().map(|(name, value)| {
-                    if name.starts_with("HugePages_") {
-                        format!("{name:<22} {value}")
-                    } else {
+                rows.extend(
+                    s.memory_kib.iter().map(|(name, value)| {
                         format!("{name:<22} {}", bytes(*value as f64 * 1024.0))
-                    }
-                }));
+                    }),
+                );
+                rows.extend(
+                    s.memory_counts
+                        .iter()
+                        .map(|(name, value)| format!("{name:<22} {value}")),
+                );
                 if let Some(pressure) = &s.memory_pressure {
                     rows.push(format!("PSI  {pressure}"));
                 }
@@ -345,12 +353,14 @@ impl App {
                 .iter()
                 .map(|interface| {
                     format!(
-                        "{:<12} ↓ {}   ↑ {}   Σ ↓ {}   ↑ {}   ERR {}   DROP {}",
+                        "{:<12} ↓ {}   ↑ {}   Σ ↓ {}   ↑ {}   PKT ↓ {} ↑ {}   ERR {}   DROP {}",
                         interface.name,
                         throughput(interface.receive_bytes_per_second),
                         throughput(interface.send_bytes_per_second),
                         bytes(interface.received as f64),
                         bytes(interface.sent as f64),
+                        interface.received_packets,
+                        interface.sent_packets,
                         interface.errors,
                         interface.dropped,
                     )
@@ -374,12 +384,14 @@ impl App {
                     .collect::<Vec<_>>();
                 rows.extend(s.mounts.iter().map(|mount| {
                     format!(
-                        "{}  [{}]  {} / {}   {:.1}%",
+                        "{}  [{}]  {} / {}   {:.1}%   inodes {} / {}",
                         mount.path,
                         mount.filesystem,
                         bytes(mount.available_bytes as f64),
                         bytes(mount.total_bytes as f64),
                         mount.used_percent,
+                        mount.available_inodes,
+                        mount.total_inodes,
                     )
                 }));
                 rows
@@ -420,7 +432,7 @@ impl App {
                     .map(|(time, cpu, memory)| {
                         format!(
                             "{:>6}s   CPU {:>8}   RAM {:>8}",
-                            s.timestamp - time,
+                            s.timestamp.saturating_sub(*time),
                             percent(*cpu),
                             percent(*memory)
                         )
@@ -534,6 +546,7 @@ impl App {
         frame.render_widget(Block::default().style(normal), area);
         let bands = Layout::vertical([
             Constraint::Length(2),
+            Constraint::Length(if area.width >= 90 { 2 } else { 1 }),
             Constraint::Min(0),
             Constraint::Length(2),
         ])
@@ -545,7 +558,8 @@ impl App {
             SECTIONS.len()
         );
         frame.render_widget(Paragraph::new(title).style(highlight), bands[0]);
-        let body = bands[1];
+        let tabs = self.draw_tabs(frame, bands[1], normal, highlight);
+        let body = bands[2];
         let wide = area.width >= 96;
         let panels = Layout::default()
             .direction(if wide {
@@ -619,7 +633,7 @@ impl App {
         } else {
             format!(" {}\n {}", self.hint(), self.tr("help"))
         };
-        frame.render_widget(Paragraph::new(status).style(normal), bands[2]);
+        frame.render_widget(Paragraph::new(status).style(normal), bands[3]);
         if let Some((title, contents)) = &self.dialog {
             let popup = Rect::new(
                 area.x + area.width / 10,
@@ -646,7 +660,47 @@ impl App {
             start,
             header,
             height,
+            tabs,
         }
+    }
+
+    fn draw_tabs(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+        normal: Style,
+        highlight: Style,
+    ) -> Vec<(Rect, usize)> {
+        let count = if area.width >= 90 { SECTIONS.len() } else { 5 };
+        let start = if count == SECTIONS.len() {
+            0
+        } else {
+            (self.section + SECTIONS.len() - 2) % SECTIONS.len()
+        };
+        let mut positions = Vec::new();
+        let (mut x, mut y) = (area.x, area.y);
+        for offset in 0..count {
+            let index = (start + offset) % SECTIONS.len();
+            let label = format!(" {} ", self.tr(SECTIONS[index]));
+            let width = label.chars().count() as u16;
+            if x.saturating_add(width) > area.right() {
+                x = area.x;
+                y = y.saturating_add(1);
+            }
+            if y >= area.bottom() || width > area.width {
+                break;
+            }
+            let region = Rect::new(x, y, width, 1);
+            let style = if index == self.section {
+                highlight.add_modifier(Modifier::REVERSED)
+            } else {
+                normal
+            };
+            frame.render_widget(Paragraph::new(label).style(style), region);
+            positions.push((region, index));
+            x = x.saturating_add(width);
+        }
+        positions
     }
 
     fn draw_side(
@@ -715,6 +769,7 @@ struct View {
     start: usize,
     header: usize,
     height: usize,
+    tabs: Vec<(Rect, usize)>,
 }
 
 fn bytes(value: f64) -> String {
@@ -952,6 +1007,13 @@ pub fn run(config: Config) -> io::Result<()> {
                         && mouse.row < view.list.y.saturating_add(view.list.height) =>
                 {
                     app.row = view.start + usize::from(mouse.row - view.list.y) - view.header;
+                }
+                MouseEventKind::Down(_) => {
+                    if let Some((_, section)) = view.tabs.iter().find(|(rect, _)| {
+                        mouse.row == rect.y && (rect.x..rect.right()).contains(&mouse.column)
+                    }) {
+                        app.navigate(*section);
+                    }
                 }
                 _ => {}
             },

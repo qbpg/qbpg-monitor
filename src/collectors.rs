@@ -14,6 +14,7 @@ pub struct Snapshot {
     pub cpu_model: Option<String>,
     pub load: Option<String>,
     pub memory_kib: BTreeMap<String, u64>,
+    pub memory_counts: BTreeMap<String, u64>,
     pub memory_percent: Option<f64>,
     pub memory_pressure: Option<String>,
     pub processes: Vec<Process>,
@@ -43,6 +44,8 @@ pub struct Network {
     pub name: String,
     pub received: u64,
     pub sent: u64,
+    pub received_packets: u64,
+    pub sent_packets: u64,
     pub receive_bytes_per_second: Option<f64>,
     pub send_bytes_per_second: Option<f64>,
     pub errors: u64,
@@ -64,6 +67,8 @@ pub struct Mount {
     pub filesystem: String,
     pub total_bytes: u64,
     pub available_bytes: u64,
+    pub total_inodes: u64,
+    pub available_inodes: u64,
     pub used_percent: f64,
 }
 
@@ -198,6 +203,8 @@ fn mounts() -> Vec<Mount> {
                 filesystem: clean(filesystem),
                 total_bytes,
                 available_bytes,
+                total_inodes: stats.f_files,
+                available_inodes: stats.f_favail,
                 used_percent: 100.0 * used as f64 / user_blocks as f64,
             })
         })
@@ -252,12 +259,13 @@ impl Sampler {
 
         for line in read("/proc/meminfo").unwrap_or_default().lines() {
             if let Some((name, value)) = line.split_once(':') {
-                if let Some(value) = value
-                    .split_whitespace()
-                    .next()
-                    .and_then(|value| value.parse().ok())
-                {
-                    result.memory_kib.insert(name.into(), value);
+                let mut fields = value.split_whitespace();
+                if let Some(value) = fields.next().and_then(|value| value.parse().ok()) {
+                    if fields.next() == Some("kB") {
+                        result.memory_kib.insert(name.into(), value);
+                    } else {
+                        result.memory_counts.insert(name.into(), value);
+                    }
                 }
             }
         }
@@ -314,6 +322,8 @@ impl Sampler {
                 name: name.clone(),
                 received: values[0],
                 sent: values[8],
+                received_packets: values[1],
+                sent_packets: values[9],
                 receive_bytes_per_second: previous
                     .and_then(|previous| rate(values[0], previous[0], seconds)),
                 send_bytes_per_second: previous

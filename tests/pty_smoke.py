@@ -46,6 +46,8 @@ def run_terminal(binary, env, action):
         # A TUI may update individual cells rather than redraw the whole label.
         wait_for(master, proc, "Processeur".encode())
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 45, 0, 0))
+        proc.send_signal(signal.SIGWINCH)
+        wait_for(master, proc, b"qbpg-monitor")
         if action == "signal":
             proc.send_signal(signal.SIGTERM)
         else:

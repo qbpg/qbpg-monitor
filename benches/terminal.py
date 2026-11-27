@@ -29,6 +29,11 @@ def usage(pid):
     return (int(tail[11]) + int(tail[12])) / TICKS, rss / 1024**2
 
 
+def acquire_terminal():
+    os.setsid()
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
+
 def save_frames(screen, directory):
     from PIL import Image, ImageDraw, ImageFont
 
@@ -70,12 +75,13 @@ def measure(command, seconds, capture=None):
     interval = 0.25
     next_frame = 1.5
     output = None
+    terminal_tail = b""
     with tempfile.TemporaryDirectory() as directory:
         try:
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", HEIGHT, WIDTH, 0, 0))
-            env = dict(os.environ, XDG_CONFIG_HOME=directory, XDG_DATA_HOME=directory, TERM="xterm-256color")
+            env = dict(os.environ, XDG_CONFIG_HOME=directory, XDG_DATA_HOME=directory, XDG_STATE_HOME=directory, TERM="xterm-256color", LC_ALL="C.UTF-8")
             start = time.monotonic()
-            proc = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, env=env)
+            proc = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, env=env, preexec_fn=acquire_terminal)
             next_sample = start
             while time.monotonic() - start < seconds:
                 if select.select([master], [], [], 0.05)[0]:
@@ -87,11 +93,12 @@ def measure(command, seconds, capture=None):
                         data = b""
                     if data and output is None:
                         output = (time.monotonic() - start) * 1000
+                    terminal_tail = (terminal_tail + data)[-500:]
                     if data and capture is not None:
                         stream.feed(decoder.decode(data))
                 now = time.monotonic()
                 if proc.poll() is not None:
-                    raise RuntimeError(f"{command[0]} exited during benchmark ({proc.returncode})")
+                    raise RuntimeError(f"{command[0]} exited during benchmark ({proc.returncode}): {terminal_tail!r}")
                 if now >= next_sample:
                     samples.append((now, *usage(proc.pid)))
                     next_sample = now + interval
@@ -134,16 +141,18 @@ def main():
     args = parser.parse_args()
     if args.seconds < 3:
         parser.error("--seconds must be at least 3")
+    qbpg = [str(args.binary.resolve()), "--no-mouse", "--refresh", "1000"]
     if args.capture:
         args.capture.mkdir(parents=True, exist_ok=True)
+        measure(qbpg, 9, args.capture)
     results = {
         "platform": platform.platform(),
         "distribution": platform.freedesktop_os_release().get("PRETTY_NAME"),
         "terminal": f"{WIDTH}x{HEIGHT}",
         "requested_refresh_ms": 1000,
         "programs": {
-            "qbpg-monitor": measure([str(args.binary.resolve()), "--no-mouse", "--refresh", "1000"], args.seconds, args.capture),
-            "btop": measure(["btop", "--force-utf", "--update", "1000"], args.seconds),
+            "qbpg-monitor": measure(qbpg, args.seconds),
+            "btop": measure(["btop", "--update", "1000"], args.seconds),
             "htop": measure(["htop", "--delay=10"], args.seconds),
         },
     }
