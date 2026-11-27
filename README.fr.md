@@ -19,6 +19,8 @@ Les archives de distribution sont accompagnées de `SHA256SUMS`. Vérifiez l’a
 
 Tab et Maj+Tab changent de vue. Les flèches sélectionnent une ligne, `/` filtre la vue, Entrée ouvre les détails, F1 affiche l’aide et Q quitte. Dans Paramètres, les flèches gauche/droite modifient une valeur et S enregistre le fichier TOML. Dans Historique, E exporte le CSV et J le JSON.
 
+Le thème `custom` lit les couleurs `custom_background`, `custom_accent` et `custom_text` au format `#RRGGBB` dans `config.toml`.
+
 ```sh
 qbpg-monitor --lang fr --theme amoled
 qbpg-monitor --json --refresh 1000

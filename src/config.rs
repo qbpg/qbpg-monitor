@@ -17,6 +17,9 @@ pub struct Config {
     pub disk_alert: f64,
     pub alert_seconds: u64,
     pub history_points: usize,
+    pub custom_background: String,
+    pub custom_accent: String,
+    pub custom_text: String,
 }
 
 impl Default for Config {
@@ -34,6 +37,9 @@ impl Default for Config {
             disk_alert: 95.0,
             alert_seconds: 10,
             history_points: 3600,
+            custom_background: "#0C0812".into(),
+            custom_accent: "#A855F7".into(),
+            custom_text: "#E6E1EE".into(),
         }
     }
 }
@@ -46,6 +52,18 @@ pub const THEMES: [&str; 6] = [
     "contrast",
     "custom",
 ];
+
+pub fn rgb(hex: &str) -> Option<(u8, u8, u8)> {
+    let hex = hex.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some((
+        u8::from_str_radix(&hex[0..2], 16).ok()?,
+        u8::from_str_radix(&hex[2..4], 16).ok()?,
+        u8::from_str_radix(&hex[4..6], 16).ok()?,
+    ))
+}
 
 pub fn path() -> io::Result<PathBuf> {
     let base = env::var_os("XDG_CONFIG_HOME")
@@ -71,6 +89,15 @@ impl Config {
         }
         if !THEMES.contains(&self.theme.as_str()) {
             return Err("theme");
+        }
+        for (key, value) in [
+            ("custom_background", &self.custom_background),
+            ("custom_accent", &self.custom_accent),
+            ("custom_text", &self.custom_text),
+        ] {
+            if rgb(value).is_none() {
+                return Err(key);
+            }
         }
         if !(250..=60_000).contains(&self.refresh) {
             return Err("refresh");
@@ -119,5 +146,28 @@ impl Config {
             let _ = fs::remove_file(temporary);
         }
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_configuration_uses_new_defaults() {
+        let config: Config = toml::from_str("lang = \"fr\"\nrefresh = 250").unwrap();
+        config.validate().unwrap();
+        assert_eq!(rgb(&config.custom_accent), Some((168, 85, 247)));
+        assert!(rgb("#0é000").is_none());
+    }
+
+    #[test]
+    fn invalid_threshold_and_unknown_fields_are_rejected() {
+        let config = Config {
+            memory_alert: f64::NAN,
+            ..Config::default()
+        };
+        assert_eq!(config.validate(), Err("memory_alert"));
+        assert!(toml::from_str::<Config>("typo = true").is_err());
     }
 }

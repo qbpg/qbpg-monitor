@@ -40,6 +40,8 @@ qbpg-monitor --config
 
 Tab and Shift+Tab move between views. Use arrows to navigate, `/` to filter, Enter to inspect a row, F1 for help, and Q to exit. In Settings, use left/right to edit and S to save. Settings live under `$XDG_CONFIG_HOME/qbpg-monitor` or `~/.config/qbpg-monitor`.
 
+The `custom` theme reads `custom_background`, `custom_accent`, and `custom_text` as `#RRGGBB` values from `config.toml`.
+
 | View | Alpha coverage |
 | --- | --- |
 | Overview, CPU, Memory | Live CPU and per-core utilization, load averages, RAM and swap counters, memory PSI, CPU/RAM trends |

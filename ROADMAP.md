@@ -2,7 +2,7 @@
 
 The current development version is 0.1.0-alpha.1. Stable 1.0 requires verified releases and broader feature coverage.
 
-- CPU and memory: add physical topology, clocks, power, scheduler breakdown, paging, ZRAM and OOM correlation.
+- CPU and memory: add physical topology, power, scheduler breakdown, per-interval paging and OOM correlation.
 - GPU and hardware: add AMD/Intel telemetry, per-GPU history, richer identity, batteries, fans and detailed sensors.
 - Processes: add user and I/O columns, process tree, file descriptors, namespaces, socket attribution and richer filters.
 - Network: add per-process rates, IPv6 routes, link counters and opt-in latency checks.

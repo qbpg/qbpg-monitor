@@ -28,7 +28,7 @@ use ratatui::{
 
 use crate::{
     collectors::{clean, read, Process, Sampler, Snapshot},
-    config::{Config, THEMES},
+    config::{rgb, Config, THEMES},
     diagnostics::{Diagnostics, Finding},
     history, integrations, process_control,
 };
@@ -529,7 +529,15 @@ impl App {
                 Color::White,
             ),
             "amoled" => (Color::Black, Color::Rgb(168, 85, 247), Color::White),
-            "custom" => (Color::Reset, Color::Reset, Color::Reset),
+            "custom" => {
+                let color =
+                    |hex: &str| rgb(hex).map_or(Color::Reset, |(r, g, b)| Color::Rgb(r, g, b));
+                (
+                    color(&self.config.custom_background),
+                    color(&self.config.custom_accent),
+                    color(&self.config.custom_text),
+                )
+            }
             _ => (
                 Color::Rgb(12, 8, 18),
                 Color::Rgb(168, 85, 247),
@@ -828,7 +836,7 @@ pub fn run(config: Config) -> io::Result<()> {
             let mut last = None;
             while !interrupted.load(Ordering::Relaxed) {
                 let section = active.load(Ordering::Relaxed);
-                if matches!(section, 3 | 5 | 7..=11)
+                if matches!(section, 1..=3 | 5 | 7..=11)
                     && last.is_none_or(|(previous, time): (usize, Instant)| {
                         previous != section || time.elapsed() >= Duration::from_secs(5)
                     })
