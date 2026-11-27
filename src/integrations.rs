@@ -98,7 +98,8 @@ pub fn collect(section: usize) -> Vec<String> {
             rows.extend(command("journalctl", &["--no-pager", "-q", "-n", "75", "_COMM=sshd"]));
             rows
         }
-        10 => command("journalctl", &["--no-pager", "-q", "-n", "250", "--reverse", "-o", "short-iso"]),
+        10 => command("journalctl", &["--no-pager", "-q", "-n", "250", "--reverse", "-o", "json"])
+            .iter().filter_map(|line| journal_row(line)).collect(),
         11 => {
             let mut rows = command("lspci", &[]);
             rows.extend(command("lsusb", &[]));
@@ -106,6 +107,40 @@ pub fn collect(section: usize) -> Vec<String> {
         }
         _ => Vec::new(),
     }
+}
+
+fn journal_row(line: &str) -> Option<String> {
+    let event: serde_json::Value = serde_json::from_str(line).ok()?;
+    let field = |key| event.get(key).and_then(serde_json::Value::as_str);
+    let priority = field("PRIORITY")
+        .and_then(|value| value.parse::<u8>().ok())
+        .filter(|value| *value <= 7);
+    let time = field("__REALTIME_TIMESTAMP")
+        .and_then(|value| value.parse::<u64>().ok())
+        .and_then(|value| {
+            let seconds = (value / 1_000_000).try_into().ok()?;
+            let mut local = std::mem::MaybeUninit::uninit();
+            if unsafe { libc::localtime_r(&seconds, local.as_mut_ptr()) }.is_null() {
+                return None;
+            }
+            let local = unsafe { local.assume_init() };
+            Some(format!(
+                "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+                local.tm_year + 1900,
+                local.tm_mon + 1,
+                local.tm_mday,
+                local.tm_hour,
+                local.tm_min,
+                local.tm_sec
+            ))
+        })
+        .unwrap_or_else(|| "--:--:--".into());
+    let source = field("_SYSTEMD_UNIT")
+        .or_else(|| field("SYSLOG_IDENTIFIER"))
+        .unwrap_or("—");
+    let message = field("MESSAGE")?;
+    let level = priority.map_or_else(|| "?".into(), |value| value.to_string());
+    Some(clean(&format!("[{level}]  {time}  {source}  {message}")))
 }
 
 fn kernel_rows(path: impl AsRef<Path>, prefixes: &[&str]) -> Vec<String> {
@@ -130,4 +165,19 @@ fn kernel_rows(path: impl AsRef<Path>, prefixes: &[&str]) -> Vec<String> {
             clean(line)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn journal_rows_preserve_priority_and_strip_control_characters() {
+        let line = r#"{"PRIORITY":"3","SYSLOG_IDENTIFIER":"test","MESSAGE":"failed\u001b[0m"}"#;
+        assert_eq!(
+            journal_row(line).as_deref(),
+            Some("[3]  --:--:--  test  failed[0m")
+        );
+        assert!(journal_row("truncated").is_none());
+    }
 }

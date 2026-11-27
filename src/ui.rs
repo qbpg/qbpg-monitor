@@ -22,14 +22,16 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     symbols::Marker,
-    text::Line,
-    widgets::{Axis, Block, Borders, Chart, Clear, Dataset, GraphType, Paragraph, Wrap},
+    text::{Line, Span},
+    widgets::{
+        Axis, Block, BorderType, Borders, Chart, Clear, Dataset, GraphType, Paragraph, Wrap,
+    },
     Frame, Terminal,
 };
 
 use crate::{
     collectors::{clean, read, Process, Sampler, Snapshot},
-    config::{rgb, Config, THEMES},
+    config::{rgb, Config, PANEL_STYLES, THEMES},
     diagnostics::{Diagnostics, Finding},
     history, integrations, process_control,
 };
@@ -103,6 +105,10 @@ struct App {
     period: usize,
     filter: String,
     editing: bool,
+    color_input: Option<(usize, String)>,
+    log_level: usize,
+    logs_paused: bool,
+    logs: Option<Vec<String>>,
     dialog: Option<(String, String)>,
     pending_signal: Option<(Process, i32)>,
     notice: Option<&'static str>,
@@ -127,6 +133,10 @@ impl App {
             period: 0,
             filter: String::new(),
             editing: false,
+            color_input: None,
+            log_level: 0,
+            logs_paused: false,
+            logs: None,
             dialog: None,
             pending_signal: None,
             notice: None,
@@ -191,6 +201,10 @@ impl App {
             ("disk_limit", c.disk_alert.to_string()),
             ("settings_duration", c.alert_seconds.to_string()),
             ("settings_history", c.history_points.to_string()),
+            ("settings_style", self.tr(&c.panel_style).into()),
+            ("settings_background", c.custom_background.clone()),
+            ("settings_accent", c.custom_accent.clone()),
+            ("settings_text", c.custom_text.clone()),
         ]
         .into()
     }
@@ -228,6 +242,15 @@ impl App {
                 9 => c.disk_alert = (c.disk_alert + direction as f64).clamp(1.0, 100.0),
                 10 => c.alert_seconds = tune(c.alert_seconds, 1, 1, 600),
                 11 => c.history_points = tune(c.history_points as u64, 60, 60, 10_000) as usize,
+                12 => {
+                    let style = PANEL_STYLES
+                        .iter()
+                        .position(|style| *style == c.panel_style)
+                        .unwrap_or_default();
+                    c.panel_style = PANEL_STYLES
+                        [(style as i64 + direction).rem_euclid(PANEL_STYLES.len() as i64) as usize]
+                        .into();
+                }
                 _ => {}
             },
             _ => self.switch(direction as isize),
@@ -240,10 +263,38 @@ impl App {
             2 => self.tr("metric_memory"),
             4 => self.tr("process_help"),
             9 => self.tr("metric_security"),
+            10 => self.tr("logs_help"),
             12 => self.tr("history_help"),
             14 => self.tr("settings_help"),
             _ => self.tr("help"),
         }
+    }
+
+    fn log_rows(&self) -> impl Iterator<Item = &String> {
+        let maximum = [None, Some('4'), Some('3')][self.log_level];
+        let query = self.filter.to_lowercase();
+        self.logs.iter().flatten().filter(move |row| {
+            maximum.is_none_or(|limit| row.chars().nth(1).is_some_and(|priority| priority <= limit))
+                && query
+                    .split_whitespace()
+                    .all(|word| row.to_lowercase().contains(word))
+        })
+    }
+
+    fn save_color(&mut self, field: usize, input: String) {
+        if rgb(&input).is_none() {
+            self.notice = Some("invalid_color");
+            self.color_input = Some((field, input));
+            return;
+        }
+        match field {
+            13 => self.config.custom_background = input,
+            14 => self.config.custom_accent = input,
+            15 => self.config.custom_text = input,
+            _ => return,
+        }
+        self.config.theme = "custom".into();
+        self.notice = None;
     }
 
     fn rows(&self) -> Vec<String> {
@@ -253,6 +304,13 @@ impl App {
                 .into_iter()
                 .map(|(key, value)| format!("{}  ·  {}", self.tr(key), value))
                 .collect();
+        }
+        if self.section == 10 {
+            return match &self.logs {
+                None => vec![self.tr("waiting").into()],
+                Some(logs) if logs.is_empty() => vec![self.tr("logs_empty").into()],
+                _ => self.log_rows().cloned().collect(),
+            };
         }
         let Some(s) = &self.snapshot else {
             return vec![self.tr("waiting").into()];
@@ -568,6 +626,21 @@ impl App {
                 Color::White,
             ),
             "amoled" => (Color::Black, Color::Rgb(168, 85, 247), Color::White),
+            "ocean" => (
+                Color::Rgb(9, 21, 29),
+                Color::Rgb(94, 234, 212),
+                Color::Rgb(220, 244, 246),
+            ),
+            "ember" => (
+                Color::Rgb(25, 16, 13),
+                Color::Rgb(251, 146, 106),
+                Color::Rgb(252, 238, 230),
+            ),
+            "graphite" => (
+                Color::Rgb(20, 23, 28),
+                Color::Rgb(174, 193, 224),
+                Color::Rgb(230, 236, 245),
+            ),
             "custom" => {
                 let color =
                     |hex: &str| rgb(hex).map_or(Color::Reset, |(r, g, b)| Color::Rgb(r, g, b));
@@ -585,28 +658,40 @@ impl App {
         }
     }
 
+    fn panel(&self, style: Style) -> Block<'static> {
+        let (borders, shape) = match self.config.panel_style.as_str() {
+            "minimal" => (Borders::TOP, BorderType::Plain),
+            "square" => (Borders::ALL, BorderType::Plain),
+            _ => (Borders::ALL, BorderType::Rounded),
+        };
+        Block::default()
+            .borders(borders)
+            .border_type(shape)
+            .border_style(style)
+    }
+
     fn draw(&self, frame: &mut Frame, rows: &[String]) -> View {
         let area = frame.area();
         let (bg, accent, fg) = self.palette();
         let normal = Style::default().fg(fg).bg(bg);
         let highlight = normal.fg(accent).add_modifier(Modifier::BOLD);
         frame.render_widget(Block::default().style(normal), area);
+        let show_summary = self.section == 0 && area.width >= 58 && area.height >= 23;
         let bands = Layout::vertical([
             Constraint::Length(2),
             Constraint::Length(if area.width >= 90 { 2 } else { 1 }),
+            Constraint::Length(if show_summary { 4 } else { 0 }),
             Constraint::Min(0),
             Constraint::Length(2),
         ])
         .split(area);
-        let title = format!(
-            " qbpg-monitor  /  {}  [{:02}/{:02}]",
-            self.tr(SECTIONS[self.section]),
-            self.section + 1,
-            SECTIONS.len()
-        );
+        let title = format!(" qbpg-monitor  /  {}", self.tr(SECTIONS[self.section]));
         frame.render_widget(Paragraph::new(title).style(highlight), bands[0]);
         let tabs = self.draw_tabs(frame, bands[1], normal, highlight);
-        let body = bands[2];
+        if show_summary {
+            self.draw_summary(frame, bands[2], normal, highlight);
+        }
+        let body = bands[3];
         let wide = area.width >= 96;
         let panels = Layout::default()
             .direction(if wide {
@@ -631,10 +716,20 @@ impl App {
         } else {
             self.tr(SECTIONS[self.section])
         };
-        let block = Block::default()
-            .title(format!(" {title} "))
-            .borders(Borders::ALL)
-            .border_style(normal.fg(accent));
+        let title = match self.section {
+            0 if show_summary => self.tr("activity").into(),
+            10 => format!(
+                "{title} · {} · {}",
+                self.tr(["logs_all", "logs_warn", "logs_error"][self.log_level]),
+                self.tr(if self.logs_paused {
+                    "logs_paused"
+                } else {
+                    "logs_live"
+                })
+            ),
+            _ => title.to_owned(),
+        };
+        let block = self.panel(normal.fg(accent)).title(format!(" {title} "));
         let list = block.inner(panels[0]);
         frame.render_widget(block, panels[0]);
         let header = usize::from(self.section == 4 && list.height > 1);
@@ -656,6 +751,12 @@ impl App {
                     .map(|(index, row)| {
                         let style = if index == selected {
                             highlight.add_modifier(Modifier::REVERSED)
+                        } else if self.section == 10 && self.config.color {
+                            match row.as_bytes().get(1) {
+                                Some(b'0'..=b'3') => normal.fg(Color::LightRed),
+                                Some(b'4') => normal.fg(Color::LightYellow),
+                                _ => normal,
+                            }
                         } else {
                             normal
                         };
@@ -668,7 +769,15 @@ impl App {
             self.draw_side(frame, panels[1], rows.get(selected), normal, highlight);
         }
 
-        let status = if self.editing {
+        let status = if let Some((_, value)) = &self.color_input {
+            format!(
+                " {}  {}\n {}",
+                self.tr("color_prompt"),
+                value,
+                self.notice
+                    .map_or(self.tr("color_help"), |key| self.tr(key))
+            )
+        } else if self.editing {
             format!(
                 " {}: {}\n {}",
                 self.tr("search"),
@@ -680,7 +789,7 @@ impl App {
         } else {
             format!(" {}\n {}", self.hint(), self.tr("help"))
         };
-        frame.render_widget(Paragraph::new(status).style(normal), bands[3]);
+        frame.render_widget(Paragraph::new(status).style(normal), bands[4]);
         if let Some((title, contents)) = &self.dialog {
             let popup = Rect::new(
                 area.x + area.width / 10,
@@ -693,12 +802,7 @@ impl App {
                 Paragraph::new(contents.as_str())
                     .style(normal)
                     .wrap(Wrap { trim: false })
-                    .block(
-                        Block::default()
-                            .borders(Borders::ALL)
-                            .border_style(highlight)
-                            .title(format!(" {title} · Esc ")),
-                    ),
+                    .block(self.panel(highlight).title(format!(" {title} · Esc "))),
                 popup,
             );
         }
@@ -709,6 +813,48 @@ impl App {
             height,
             tabs,
         }
+    }
+
+    fn draw_summary(&self, frame: &mut Frame, area: Rect, normal: Style, accent: Style) {
+        let cards = Layout::horizontal([Constraint::Fill(1); 3])
+            .spacing(1)
+            .split(area);
+        let cpu = self
+            .snapshot
+            .as_ref()
+            .and_then(|sample| sample.cpu.get("cpu").copied());
+        let memory = self
+            .snapshot
+            .as_ref()
+            .and_then(|sample| sample.memory_percent);
+        let count = self.snapshot.as_ref().map(|sample| sample.processes.len());
+        for (index, (key, value)) in [("cpu", cpu), ("memory", memory)].into_iter().enumerate() {
+            let block = self.panel(accent).title(format!(" {} ", self.tr(key)));
+            let inner = block.inner(cards[index]);
+            frame.render_widget(block, cards[index]);
+            let Some(value) = value else {
+                frame.render_widget(Paragraph::new(self.tr("unavailable")).style(normal), inner);
+                continue;
+            };
+            let width = usize::from(inner.width.saturating_sub(2)).min(32);
+            let fill = ((value.clamp(0.0, 100.0) / 100.0) * width as f64).round() as usize;
+            let lines = vec![
+                Line::styled(format!(" {value:.1}%"), accent),
+                Line::from(vec![
+                    Span::raw(" "),
+                    Span::styled("━".repeat(fill), accent),
+                    Span::styled("─".repeat(width - fill), normal.add_modifier(Modifier::DIM)),
+                ]),
+            ];
+            frame.render_widget(Paragraph::new(lines), inner);
+        }
+        let block = self
+            .panel(accent)
+            .title(format!(" {} ", self.tr("processes")));
+        let inner = block.inner(cards[2]);
+        frame.render_widget(block, cards[2]);
+        let value = count.map_or_else(|| self.tr("unavailable").into(), |count| count.to_string());
+        frame.render_widget(Paragraph::new(format!(" {value}")).style(accent), inner);
     }
 
     fn draw_tabs(
@@ -758,10 +904,16 @@ impl App {
         normal: Style,
         highlight: Style,
     ) {
-        let block = Block::default()
-            .title(format!(" {} ", self.tr("details")))
-            .borders(Borders::ALL)
-            .border_style(highlight);
+        let block = self.panel(highlight).title(format!(
+            " {} ",
+            self.tr(if matches!(self.section, 0..=2 | 12) {
+                "trends"
+            } else if self.section == 14 {
+                "appearance"
+            } else {
+                "details"
+            })
+        ));
         let inner = block.inner(area);
         frame.render_widget(block, area);
         if matches!(self.section, 0 | 1 | 2 | 12) {
@@ -773,6 +925,28 @@ impl App {
             } else {
                 self.draw_trend(frame, inner, self.section != 2, highlight);
             }
+        } else if self.section == 14 {
+            let content = vec![
+                Line::styled(
+                    format!(
+                        " {} · {}",
+                        self.config.theme,
+                        self.tr(&self.config.panel_style)
+                    ),
+                    highlight,
+                ),
+                Line::raw(""),
+                Line::styled(format!(" {}", self.tr("settings_accent")), highlight),
+                Line::styled(format!(" {}", self.tr("settings_text")), normal),
+                Line::raw(""),
+                Line::raw(self.tr("settings_help")),
+            ];
+            frame.render_widget(
+                Paragraph::new(content)
+                    .style(normal)
+                    .wrap(Wrap { trim: false }),
+                inner,
+            );
         } else {
             let text = row.map_or_else(
                 || self.hint().to_owned(),
@@ -930,8 +1104,14 @@ pub fn run(config: Config) -> io::Result<()> {
             app.sample(snapshot);
             dirty = true;
         }
-        if let Ok(extra) = extra_rx.try_recv() {
-            app.extension = Some(extra);
+        if let Ok((section, lines)) = extra_rx.try_recv() {
+            if section == 10 {
+                if !app.logs_paused || app.logs.is_none() {
+                    app.logs = Some(lines);
+                }
+            } else {
+                app.extension = Some((section, lines));
+            }
             dirty = true;
         }
         if dirty {
@@ -950,6 +1130,26 @@ pub fn run(config: Config) -> io::Result<()> {
                     && key.code == KeyCode::Char('c')
                 {
                     break;
+                }
+                if let Some((field, mut input)) = app.color_input.take() {
+                    app.notice = None;
+                    match key.code {
+                        KeyCode::Enter => app.save_color(field, input),
+                        KeyCode::Esc => {}
+                        KeyCode::Backspace => {
+                            input.pop();
+                            app.color_input = Some((field, input));
+                        }
+                        _ => {
+                            if let KeyCode::Char(ch) = key.code {
+                                if (ch.is_ascii_hexdigit() || ch == '#') && input.len() < 7 {
+                                    input.push(ch);
+                                }
+                            }
+                            app.color_input = Some((field, input));
+                        }
+                    }
+                    continue;
                 }
                 if app.dialog.is_some() {
                     if let Some((task, signal)) = &app.pending_signal {
@@ -1014,6 +1214,12 @@ pub fn run(config: Config) -> io::Result<()> {
                             format!("{}\n\n{}", app.tr("keys_help"), app.hint()),
                         ))
                     }
+                    KeyCode::F(2) => app.navigate(14),
+                    KeyCode::F(3) => app.navigate(10),
+                    KeyCode::Enter if app.section == 14 && (13..=15).contains(&app.row) => {
+                        app.color_input = Some((app.row, String::new()));
+                        app.notice = None;
+                    }
                     KeyCode::Enter if app.section != 14 => {
                         if let Some(row) = rows.get(app.row) {
                             app.dialog = Some((app.tr("details").into(), app.detail(row)));
@@ -1033,6 +1239,26 @@ pub fn run(config: Config) -> io::Result<()> {
                         } else {
                             "save_failed"
                         })
+                    }
+                    KeyCode::Char('l') if app.section == 10 => {
+                        app.log_level = (app.log_level + 1) % 3;
+                        app.row = 0;
+                    }
+                    KeyCode::Char('p') if app.section == 10 => app.logs_paused = !app.logs_paused,
+                    KeyCode::Char('e') if app.section == 10 => {
+                        if app.log_rows().next().is_none() {
+                            app.notice = Some("no_matches");
+                        } else {
+                            match history::export_logs(app.log_rows().cloned()) {
+                                Ok(path) => {
+                                    app.dialog = Some((
+                                        app.tr("export_saved").into(),
+                                        clean(&path.display().to_string()),
+                                    ))
+                                }
+                                Err(_) => app.notice = Some("export_failed"),
+                            }
+                        }
                     }
                     KeyCode::Char('e' | 'j') if app.section == 12 => {
                         match history::export(&app.history, key.code == KeyCode::Char('j')) {
@@ -1112,6 +1338,32 @@ pub fn run(config: Config) -> io::Result<()> {
 mod tests {
     use super::*;
     use ratatui::backend::TestBackend;
+
+    #[test]
+    fn custom_colors_apply_only_after_validation() {
+        let mut app = App::new(Config::default());
+        app.save_color(14, "#oops".into());
+        assert_eq!(app.config.theme, "purple");
+        assert!(app.color_input.take().is_some());
+        app.save_color(14, "#31D6B0".into());
+        assert_eq!(app.config.theme, "custom");
+        assert_eq!(app.palette().1, Color::Rgb(49, 214, 176));
+    }
+
+    #[test]
+    fn journal_search_and_severity_also_select_export_rows() {
+        let mut app = App::new(Config::default());
+        app.navigate(10);
+        app.logs = Some(vec![
+            "[6] demo ready".into(),
+            "[3] demo failed".into(),
+            "[4] other failed".into(),
+        ]);
+        app.filter = "demo failed".into();
+        app.log_level = 1;
+        assert_eq!(app.rows(), ["[3] demo failed"]);
+        assert_eq!(app.log_rows().count(), 1);
+    }
 
     #[test]
     fn catalogs_and_small_layouts() {

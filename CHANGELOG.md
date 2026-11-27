@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Overview with live resource cards and redesigned panels.
+- Nine themes, three panel styles and an interactive RGB editor.
+- Journal severity filtering, pause, search and manual text export.
+- F2 opens Settings and F3 opens Logs.
+
 ## 0.1.0-alpha.1
 
 - Linux procfs/sysfs sampling and 15 TUI views.

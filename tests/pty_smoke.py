@@ -5,6 +5,7 @@ import json
 import os
 import pty
 import select
+import shlex
 import signal
 import struct
 import subprocess
@@ -80,7 +81,50 @@ def main(binary):
         assert not config.exists()
         for action in ("quit", "signal"):
             run_terminal(binary, env, action)
-    print("JSON, configuration, navigation, resize, quit and SIGTERM checks passed")
+        exercise_settings_and_logs(binary, env, Path(temporary), config)
+    print("JSON, configuration, navigation, resize, quit, SIGTERM, theme editor and journal export checks passed")
+
+
+def exercise_settings_and_logs(binary, env, temporary, config):
+    journal = temporary / "journalctl"
+    records = [
+        json.dumps({"PRIORITY": "3", "SYSLOG_IDENTIFIER": "pty", "MESSAGE": "fixture-error"}),
+        json.dumps({"PRIORITY": "6", "SYSLOG_IDENTIFIER": "pty", "MESSAGE": "fixture-info"}),
+    ]
+    arguments = " ".join(shlex.quote(record) for record in records)
+    journal.write_text(f"#!/bin/sh\nprintf '%s\\n' {arguments}\n")
+    journal.chmod(0o700)
+    env = dict(env, PATH=f"{temporary}:{env['PATH']}")
+    master, slave = pty.openpty()
+    proc = None
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 110, 0, 0))
+        proc = subprocess.Popen(
+            [binary, "--no-mouse", "--no-color"],
+            stdin=slave, stdout=slave, stderr=slave, env=env,
+        )
+        wait_for(master, proc, b"qbpg-monitor")
+        os.write(master, b"\x1bOQ" + b"\x1b[B" * 14 + b"\r#31D6B0\rs")
+        deadline = time.monotonic() + 8
+        while not config.exists() and time.monotonic() < deadline:
+            if select.select([master], [], [], 0.1)[0]:
+                os.read(master, 16384)
+        assert '#31D6B0' in config.read_text()
+        os.write(master, b"\x1bOR")
+        wait_for(master, proc, b"fixture-error")
+        os.write(master, b"le\rq")
+        assert proc.wait(timeout=8) == 0
+        export, = config.parent.glob("journal-*.txt")
+        contents = export.read_text()
+        assert "fixture-error" in contents
+        assert "fixture-info" not in contents
+        assert export.stat().st_mode & 0o777 == 0o600
+    finally:
+        if proc and proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        os.close(slave)
+        os.close(master)
 
 
 if __name__ == "__main__":

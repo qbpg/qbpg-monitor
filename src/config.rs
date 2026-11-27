@@ -20,6 +20,7 @@ pub struct Config {
     pub custom_background: String,
     pub custom_accent: String,
     pub custom_text: String,
+    pub panel_style: String,
 }
 
 impl Default for Config {
@@ -40,18 +41,23 @@ impl Default for Config {
             custom_background: "#0C0812".into(),
             custom_accent: "#A855F7".into(),
             custom_text: "#E6E1EE".into(),
+            panel_style: "rounded".into(),
         }
     }
 }
 
-pub const THEMES: [&str; 6] = [
+pub const THEMES: [&str; 9] = [
     "purple",
     "amoled",
     "midnight",
+    "ocean",
+    "ember",
+    "graphite",
     "monochrome",
     "contrast",
     "custom",
 ];
+pub const PANEL_STYLES: [&str; 3] = ["rounded", "square", "minimal"];
 
 pub fn rgb(hex: &str) -> Option<(u8, u8, u8)> {
     let hex = hex.strip_prefix('#')?;
@@ -89,6 +95,9 @@ impl Config {
         }
         if !THEMES.contains(&self.theme.as_str()) {
             return Err("theme");
+        }
+        if !PANEL_STYLES.contains(&self.panel_style.as_str()) {
+            return Err("panel_style");
         }
         for (key, value) in [
             ("custom_background", &self.custom_background),
