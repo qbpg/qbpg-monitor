@@ -21,8 +21,9 @@ use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
+    symbols::Marker,
     text::Line,
-    widgets::{Block, Borders, Clear, Paragraph, Sparkline, Wrap},
+    widgets::{Axis, Block, Borders, Chart, Clear, Dataset, GraphType, Paragraph, Wrap},
     Frame, Terminal,
 };
 
@@ -270,18 +271,56 @@ impl App {
             .map(|(_, rows)| rows.as_slice())
             .unwrap_or_default();
         let mut rows = match self.section {
-            0 => vec![
-                format!("{}  {}", self.tr("cpu"), percent(s.cpu.get("cpu").copied())),
-                format!("{}  {}", self.tr("memory"), percent(s.memory_percent)),
-                format!(
-                    "{}  {}",
-                    self.tr("load"),
-                    s.load.as_deref().unwrap_or(available)
-                ),
-                format!("{}  {}", self.tr("processes"), s.processes.len()),
-                format!("{}  {}", self.tr("network"), s.network.len()),
-                format!("{}  {}", self.tr("storage"), s.mounts.len()),
-            ],
+            0 => {
+                let mut rows = vec![
+                    format!("{}  {}", self.tr("cpu"), percent(s.cpu.get("cpu").copied())),
+                    format!("{}  {}", self.tr("memory"), percent(s.memory_percent)),
+                    format!(
+                        "{}  {}",
+                        self.tr("load"),
+                        s.load.as_deref().unwrap_or(available)
+                    ),
+                    format!("{}  {}", self.tr("processes"), s.processes.len()),
+                    format!("{}  {}", self.tr("network"), s.network.len()),
+                    format!("{}  {}", self.tr("storage"), s.mounts.len()),
+                ];
+                if let Some(available) = s.memory_kib.get("MemAvailable") {
+                    rows.push(format!(
+                        "MemAvailable  {}",
+                        bytes(*available as f64 * 1024.0)
+                    ));
+                }
+                rows.extend(
+                    s.sensors
+                        .iter()
+                        .take(3)
+                        .map(|sensor| format!("{}  {:.1} °C", sensor.name, sensor.celsius)),
+                );
+                for interface in s.network.iter().take(5) {
+                    rows.push(format!(
+                        "{}  ↓ {}  ↑ {}",
+                        interface.name,
+                        throughput(interface.receive_bytes_per_second),
+                        throughput(interface.send_bytes_per_second)
+                    ));
+                }
+                let mut busiest = s
+                    .processes
+                    .iter()
+                    .filter_map(|task| task.cpu_percent.map(|percent| (percent, task)))
+                    .collect::<Vec<_>>();
+                busiest.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+                rows.extend(
+                    busiest
+                        .into_iter()
+                        .filter(|(cpu, _)| *cpu > 0.0)
+                        .take(5)
+                        .map(|(cpu, task)| {
+                            format!("CPU  {cpu:>5.1}%  {:>7}  {}", task.pid, task.name)
+                        }),
+                );
+                rows
+            }
             1 => {
                 let mut rows = vec![
                     s.cpu_model.as_deref().unwrap_or(available).into(),
@@ -726,36 +765,14 @@ impl App {
         let inner = block.inner(area);
         frame.render_widget(block, area);
         if matches!(self.section, 0 | 1 | 2 | 12) {
-            let (seconds, period) = PERIODS[if self.section == 12 { self.period } else { 0 }];
-            let cutoff = self
-                .history
-                .back()
-                .map_or(0, |sample| sample.0.saturating_sub(seconds));
-            let cpu = self.section != 2;
-            let data = self
-                .history
-                .iter()
-                .filter(|sample| sample.0 >= cutoff)
-                .filter_map(|sample| if cpu { sample.1 } else { sample.2 })
-                .map(|value| value.round() as u64)
-                .collect::<Vec<_>>();
-            let halves = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).split(inner);
-            frame.render_widget(
-                Paragraph::new(format!(
-                    " {} · {period}",
-                    self.tr(if cpu { "cpu" } else { "memory" })
-                ))
-                .style(normal),
-                halves[0],
-            );
-            let offset = data.len().saturating_sub(usize::from(halves[1].width));
-            frame.render_widget(
-                Sparkline::default()
-                    .data(&data[offset..])
-                    .max(100)
-                    .style(highlight),
-                halves[1],
-            );
+            if matches!(self.section, 0 | 12) && inner.height >= 10 {
+                let halves = Layout::vertical([Constraint::Ratio(1, 2), Constraint::Ratio(1, 2)])
+                    .split(inner);
+                self.draw_trend(frame, halves[0], true, highlight);
+                self.draw_trend(frame, halves[1], false, highlight);
+            } else {
+                self.draw_trend(frame, inner, self.section != 2, highlight);
+            }
         } else {
             let text = row.map_or_else(
                 || self.hint().to_owned(),
@@ -768,6 +785,55 @@ impl App {
                 inner,
             );
         }
+    }
+
+    fn draw_trend(&self, frame: &mut Frame, area: Rect, cpu: bool, style: Style) {
+        let (seconds, period) = PERIODS[if self.section == 12 { self.period } else { 0 }];
+        let latest = self.history.back().map_or(0, |sample| sample.0);
+        let cutoff = latest.saturating_sub(seconds);
+        let data = self
+            .history
+            .iter()
+            .filter(|sample| (cutoff..=latest).contains(&sample.0))
+            .filter_map(|sample| {
+                (if cpu { sample.1 } else { sample.2 })
+                    .map(|value| (-((latest - sample.0) as f64), value))
+            })
+            .collect::<Vec<_>>();
+        let value = data
+            .last()
+            .map_or_else(|| "—".into(), |(_, value)| format!("{value:.1}%"));
+        let title = format!(
+            " {}  {value}  ·  {period} ",
+            self.tr(if cpu { "cpu" } else { "memory" })
+        );
+        let division = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).split(area);
+        frame.render_widget(Paragraph::new(title).style(style), division[0]);
+        if division[1].height < 3 || division[1].width < 10 || data.is_empty() {
+            return;
+        }
+        let span = data.first().map_or(5.0, |(x, _)| (-x).max(5.0));
+        let maximum = data
+            .iter()
+            .fold(10.0_f64, |highest, (_, value)| highest.max(*value));
+        let ceiling = (maximum / 10.0).ceil() * 10.0;
+        let dataset = Dataset::default()
+            .marker(Marker::Braille)
+            .graph_type(GraphType::Line)
+            .style(style)
+            .data(&data);
+        let chart = Chart::new(vec![dataset])
+            .x_axis(
+                Axis::default()
+                    .bounds([-span, 0.0])
+                    .labels([format!("-{span:.0}s"), "0s".into()]),
+            )
+            .y_axis(
+                Axis::default()
+                    .bounds([0.0, ceiling])
+                    .labels(["0%".into(), format!("{ceiling:.0}%")]),
+            );
+        frame.render_widget(chart, division[1]);
     }
 }
 

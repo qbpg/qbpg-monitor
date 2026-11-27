@@ -73,7 +73,7 @@ def measure(command, seconds, capture=None):
     samples = []
     frames = []
     interval = 0.25
-    next_frame = 1.5
+    next_frame = 3.5
     output = None
     terminal_tail = b""
     with tempfile.TemporaryDirectory() as directory:
@@ -144,7 +144,7 @@ def main():
     qbpg = [str(args.binary.resolve()), "--no-mouse", "--refresh", "1000"]
     if args.capture:
         args.capture.mkdir(parents=True, exist_ok=True)
-        measure(qbpg, 9, args.capture)
+        measure(qbpg, 11, args.capture)
     results = {
         "platform": platform.platform(),
         "distribution": platform.freedesktop_os_release().get("PRETTY_NAME"),
