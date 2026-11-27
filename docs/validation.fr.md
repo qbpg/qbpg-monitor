@@ -36,4 +36,4 @@ La distribution Debian a été empaquetée et vérifiée par extraction sur Ubun
 
 Les quatre fichiers publics ont été téléchargés et comparés au manifeste officiel. Les deux binaires des archives ont été vérifiés au format ELF x86_64 et ARM64. [Prérelease](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.1) · [Manifeste SHA-256](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.1/SHA256SUMS)
 
-La capture et la démo ont été enregistrées sur l’exécutable de la même révision dans une VM Alpine isolée. [Capture](../screenshots/overview.png) · [Démo](../screenshots/demo.gif)
+La capture et la démo ont été enregistrées sur l’exécutable de la même révision dans une VM Alpine isolée. [Capture alpha.1](https://github.com/qbpg/qbpg-monitor/blob/1201615/screenshots/overview.png) · [Démo alpha.1](https://github.com/qbpg/qbpg-monitor/blob/1201615/screenshots/demo.gif)

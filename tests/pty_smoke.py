@@ -111,7 +111,7 @@ def exercise_settings_and_logs(binary, env, temporary, config):
                 os.read(master, 16384)
         assert '#31D6B0' in config.read_text()
         os.write(master, b"\x1bOR")
-        wait_for(master, proc, b"fixture-error")
+        wait_for(master, proc, b"fixture-info")
         os.write(master, b"le\rq")
         assert proc.wait(timeout=8) == 0
         export, = config.parent.glob("journal-*.txt")

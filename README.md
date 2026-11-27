@@ -1,68 +1,71 @@
-<img src="docs/logo.svg" width="72" alt="qbpg-monitor">
+<img src="docs/logo.svg" width="72" alt="qbpg-monitor logo">
 
 # qbpg-monitor
 
-[Français](README.fr.md) · [Roadmap](ROADMAP.md) · [Releases](https://github.com/qbpg/qbpg-monitor/releases)
+[Lire en français](README.fr.md) · [Download](https://github.com/qbpg/qbpg-monitor/releases) · [Changelog](CHANGELOG.md)
 
 [![Linux CI](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.1-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.1)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.2-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.2)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-qbpg-monitor is a terminal dashboard for Linux with live resource metrics, local system diagnostics, and views for services, containers, and logs. The alpha reads Linux kernel interfaces directly and invokes optional local utilities when their views are open. Standard monitoring runs as an ordinary user.
+A Linux terminal dashboard for live system metrics, process inspection, and local journal analysis.
 
-![Overview recorded from qbpg-monitor running in Alpine Linux](screenshots/overview.png)
+![qbpg-monitor overview running in Alpine Linux](screenshots/overview.png)
 
-[Terminal demo](screenshots/demo.gif) · [Test and benchmark report (French)](docs/validation.fr.md)
+[Terminal demo](screenshots/demo.gif) · [Theme settings screenshot](screenshots/settings.png)
 
 ## Install
 
-Build from a checkout on Linux with stable Rust, Cargo, and a C linker.
+**On Linux x86_64 or ARM64**, choose the matching archive or Debian package on the [Releases page](https://github.com/qbpg/qbpg-monitor/releases). Download `SHA256SUMS` alongside it and run `sha256sum --ignore-missing -c SHA256SUMS` in the download directory.
+
+For an archive, this example uses the x86_64 build. On ARM64, use the archive ending in `aarch64-unknown-linux-gnu.tar.gz`.
+
+```sh
+tar -xzf qbpg-monitor-0.1.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz
+install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
+"$HOME/.local/bin/qbpg-monitor"
+```
+
+For a Debian package, run `sudo apt install ./qbpg-monitor_0.1.0-alpha.2_amd64.deb` (use `arm64` on ARM64).
+
+To build from source, install stable Rust, Cargo and a C linker, then run these commands from a checkout.
 
 ```sh
 cargo install --locked --path .
 qbpg-monitor
 ```
 
-For a release archive, download the file for your architecture and its published `SHA256SUMS`. Verify the archive before installation.
+Uninstall with `cargo uninstall qbpg-monitor`, `sudo apt remove qbpg-monitor`, or remove `~/.local/bin/qbpg-monitor`, depending on the installation method.
+
+## Navigate
+
+| Keys | Action |
+| --- | --- |
+| Tab / Shift+Tab | Switch views |
+| ↑ / ↓, Enter | Select a row and inspect it |
+| /, Esc | Filter rows and clear the filter |
+| F1, F2, F3 | Help, Settings, Logs |
+| Q | Quit |
+
+The dashboard covers CPU, memory, processes, disks, network, GPU, hardware and optional systemd and container integrations. The Diagnostics view explains sustained threshold crossings. Availability depends on Linux interfaces, permissions and installed utilities.
+
+## Personalize
+
+Open Settings with **F2**. Use **← / →** on Theme or Panel style to preview changes. Choose from Purple, AMOLED, Midnight, Ocean, Ember, Graphite, Monochrome, High Contrast and Custom. Panel styles are Rounded, Square and Minimal.
+
+To set any RGB palette, select Custom background, Custom accent or Custom text, press **Enter**, type a value such as `#31D6B0` and press **Enter** again. Editing a color activates Custom. Press **S** to save. You can also adjust the split, refresh interval, language, mouse use and thresholds.
 
 ```sh
-sha256sum --ignore-missing -c SHA256SUMS
-tar -xzf qbpg-monitor-VERSION-x86_64-unknown-linux-gnu.tar.gz
-install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
-```
-
-To uninstall a Cargo installation, run `cargo uninstall qbpg-monitor`. For an archive installation, remove `~/.local/bin/qbpg-monitor`. Review the XDG directories if you also want to remove settings or manually exported history.
-
-On Debian-based systems that satisfy the package dependencies, verify the matching `.deb` with `SHA256SUMS`, then install it with `sudo apt install ./qbpg-monitor_VERSION_ARCH.deb`. Remove it with `sudo apt remove qbpg-monitor`.
-
-## Use
-
-```sh
-qbpg-monitor --lang fr --theme amoled
-qbpg-monitor --no-mouse --no-color
+qbpg-monitor --config
+qbpg-monitor --theme ocean --lang en
 qbpg-monitor --json --refresh 1000
 qbpg-monitor --doctor
-qbpg-monitor --config
 ```
 
-Tab and Shift+Tab move between views. Use arrows to navigate, `/` to filter, Enter to inspect a row, F1 for help, and Q to exit. In Settings, use left/right to edit and S to save. Settings live under `$XDG_CONFIG_HOME/qbpg-monitor` or `~/.config/qbpg-monitor`.
+The TOML configuration is stored in `$XDG_CONFIG_HOME/qbpg-monitor/config.toml`, or `~/.config/qbpg-monitor/config.toml` by default.
 
-The `custom` theme reads `custom_background`, `custom_accent`, and `custom_text` as `#RRGGBB` values from `config.toml`.
+## Read the journal
 
-| View | Alpha coverage |
-| --- | --- |
-| Overview, CPU, Memory | Live CPU and per-core utilization, load averages, RAM and swap counters, memory PSI, CPU/RAM trends |
-| Processes | PID/PPID, RSS, CPU, state, filtering, sorting, command details, confirmed Linux pidfd signals |
-| Network, Storage | Per-interface traffic rates and counters, disk throughput and IOPS, filesystem usage, optional local addresses/routes/socket summaries |
-| GPU, Hardware | DRM device identifiers and drivers, optional NVIDIA metrics, kernel and system identifiers, thermal zones, optional PCI/USB lists |
-| Services, Containers, Security, Logs | Optional systemd, local Docker/Podman/LXC, session, listener, SSH and journal observations, subject to local access |
-| History, Diagnostics | Bounded in-memory CPU/RAM history, manual CSV/JSON export, sustained threshold explanations |
-| Settings | Language, theme, refresh, panel split, mouse, color and threshold settings |
+Open Logs with **F3**. Press **L** to cycle between all levels, warnings and errors, and errors only. Use **/** to search by text, time, or unit name, **P** to pause or resume the feed, and **E** to export the filtered entries to a local text file. Logs require access to the systemd journal. Exports are created in `$XDG_DATA_HOME/qbpg-monitor` or `~/.local/share/qbpg-monitor`.
 
-History exports go to `$XDG_DATA_HOME/qbpg-monitor` or `~/.local/share/qbpg-monitor`. Logs stay on the host. A missing value may reflect driver support, permissions or an absent utility. The alpha has no automatic telemetry or remote collection.
-
-## Comparison
-
-qbpg-monitor emphasizes threshold explanations and views for local services and logs. btop offers a mature resource dashboard and extensive customization. The Linux benchmark harness samples each monitor in the same pseudo-terminal and records CPU/RSS and startup timing. Coverage gaps and pending verification are tracked in the roadmap.
-
-GPL-3.0-only · qbpg
+[Validation report for alpha.1 (French)](docs/validation.fr.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)

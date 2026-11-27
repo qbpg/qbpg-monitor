@@ -113,9 +113,16 @@ def measure(command, seconds, capture=None):
                     next_sample = now + interval
                 if capture is not None and now - start >= next_frame and len(frames) < 14:
                     frames.append(save_frames(screen, capture if not frames else None))
+                    settings = capture / "settings.png"
+                    if "Settings" in screen.display[0] and not settings.exists():
+                        frames[-1].save(settings)
                     next_frame += 0.5
-                    if len(frames) in (4, 8, 11):
-                        os.write(master, b"\t")
+                    if len(frames) == 4:
+                        os.write(master, b"\x1bOQ")
+                    if len(frames) == 8:
+                        os.write(master, b"\x1b[B" + b"\x1b[C" * 3)
+                    if len(frames) == 11:
+                        os.write(master, b"\x1bOR")
         finally:
             if proc and proc.poll() is None:
                 proc.send_signal(signal.SIGTERM)
