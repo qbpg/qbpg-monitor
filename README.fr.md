@@ -15,6 +15,8 @@ qbpg-monitor --lang fr
 
 Les archives de distribution sont accompagnées de `SHA256SUMS`. Vérifiez l’archive avec `sha256sum --ignore-missing -c SHA256SUMS` avant d’installer son binaire dans `~/.local/bin`. Pour supprimer une installation Cargo, exécutez `cargo uninstall qbpg-monitor`.
 
+Le paquet Debian vérifié s’installe avec `sudo apt install ./qbpg-monitor_VERSION_ARCH.deb` et se retire avec `sudo apt remove qbpg-monitor`.
+
 ## Navigation
 
 Tab et Maj+Tab changent de vue. Les flèches sélectionnent une ligne, `/` filtre la vue, Entrée ouvre les détails, F1 affiche l’aide et Q quitte. Dans Paramètres, les flèches gauche/droite modifient une valeur et S enregistre le fichier TOML. Dans Historique, E exporte le CSV et J le JSON.

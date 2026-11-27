@@ -28,6 +28,8 @@ install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
 
 To uninstall a Cargo installation, run `cargo uninstall qbpg-monitor`. For an archive installation, remove `~/.local/bin/qbpg-monitor`. Review the XDG directories if you also want to remove settings or manually exported history.
 
+On Debian-based systems that satisfy the package dependencies, verify the matching `.deb` with `SHA256SUMS`, then install it with `sudo apt install ./qbpg-monitor_VERSION_ARCH.deb`. Remove it with `sudo apt remove qbpg-monitor`.
+
 ## Use
 
 ```sh
