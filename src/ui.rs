@@ -331,15 +331,11 @@ impl App {
             .unwrap_or_default();
         let mut rows = match self.section {
             0 => {
-                let mut rows = vec![
-                    format!("{}  {}", self.tr("cpu"), percent(s.cpu.get("cpu").copied())),
-                    format!("{}  {}", self.tr("memory"), percent(s.memory_percent)),
-                    format!(
-                        "{}  {}",
-                        self.tr("load"),
-                        s.load.as_deref().unwrap_or(available)
-                    ),
-                ];
+                let mut rows = vec![format!(
+                    "{}  {}",
+                    self.tr("load"),
+                    s.load.as_deref().unwrap_or(available)
+                )];
                 if let Some(kernel) = s.facts.get("kernel") {
                     rows.push(format!("Linux  {kernel}"));
                 }
@@ -674,10 +670,10 @@ impl App {
     }
 
     fn edge(&self, style: Style) -> Style {
-        if self.config.color && self.config.theme == "patrol" {
-            style.fg(Color::Rgb(77, 99, 114))
-        } else {
-            style
+        match (self.config.color, self.config.theme.as_str()) {
+            (true, "patrol") => style.fg(Color::Rgb(77, 99, 114)),
+            (true, "purple") => style.fg(Color::Rgb(103, 77, 131)),
+            _ => style,
         }
     }
 
@@ -699,11 +695,11 @@ impl App {
         let normal = Style::default().fg(fg).bg(bg);
         let highlight = normal.fg(accent).add_modifier(Modifier::BOLD);
         frame.render_widget(Block::default().style(normal), area);
-        let show_summary = self.section == 0 && area.width >= 58 && area.height >= 23;
+        let show_summary = self.section == 0 && area.width >= 32 && area.height >= 12;
         let bands = Layout::vertical([
             Constraint::Length(2),
             Constraint::Length(if area.width >= 90 { 2 } else { 1 }),
-            Constraint::Length(if show_summary { 4 } else { 0 }),
+            Constraint::Length(if show_summary { 2 } else { 0 }),
             Constraint::Min(0),
             Constraint::Length(2),
         ])
@@ -744,6 +740,7 @@ impl App {
         let body = bands[3];
         let wide = area.width >= 96;
         let panels = Layout::default()
+            .spacing(u16::from(wide))
             .direction(if wide {
                 Direction::Horizontal
             } else {
@@ -875,94 +872,34 @@ impl App {
     }
 
     fn draw_summary(&self, frame: &mut Frame, area: Rect, normal: Style, accent: Style) {
-        let surface = self.surface(normal);
-        let accent = self.surface(accent);
-        let wide = area.width >= 90;
-        let count = if wide { 4 } else { 3 };
-        let cards = Layout::horizontal(vec![Constraint::Fill(1); count])
-            .spacing(1)
-            .split(area);
-        let cpu = self
-            .snapshot
-            .as_ref()
-            .and_then(|sample| sample.cpu.get("cpu").copied());
-        let memory = self
-            .snapshot
-            .as_ref()
-            .and_then(|sample| sample.memory_percent);
-        let disk = self.snapshot.as_ref().and_then(|sample| {
-            sample
+        let Some(sample) = &self.snapshot else {
+            frame.render_widget(Paragraph::new(self.tr("waiting")).style(normal), area);
+            return;
+        };
+        let mut summary = vec![Span::raw("   ")];
+        let mut metric = |key, value: String| {
+            if summary.len() > 1 {
+                summary.push(Span::styled("   ·   ", self.edge(accent)));
+            }
+            summary.push(Span::styled(self.tr(key), normal));
+            summary.push(Span::styled(format!("  {value}"), accent));
+        };
+        let percent =
+            |value: Option<f64>| value.map_or_else(|| "—".into(), |value| format!("{value:.1}%"));
+        metric("cpu", percent(sample.cpu.get("cpu").copied()));
+        metric("memory", percent(sample.memory_percent));
+        if area.width >= 58 {
+            metric("processes", sample.processes.len().to_string());
+        }
+        if area.width >= 90 {
+            let maximum = sample
                 .mounts
                 .iter()
-                .max_by(|a, b| a.used_percent.total_cmp(&b.used_percent))
-        });
-        let meters = [
-            ("cpu", cpu, self.config.cpu_alert),
-            ("memory", memory, self.config.memory_alert),
-            (
-                "storage",
-                disk.map(|mount| mount.used_percent),
-                self.config.disk_alert,
-            ),
-        ];
-        for (index, (key, value, threshold)) in meters.into_iter().take(count - 1).enumerate() {
-            let block = self
-                .panel(self.edge(accent))
-                .style(surface)
-                .title(Line::styled(format!(" {} ", self.tr(key)), accent));
-            let inner = block.inner(cards[index]);
-            frame.render_widget(block, cards[index]);
-            let Some(value) = value else {
-                frame.render_widget(Paragraph::new(self.tr("unavailable")).style(surface), inner);
-                continue;
-            };
-            let width = usize::from(inner.width.saturating_sub(2)).min(32);
-            let fill = ((value.clamp(0.0, 100.0) / 100.0) * width as f64).round() as usize;
-            let signal = if self.config.color && value >= threshold {
-                accent.fg(Color::LightRed)
-            } else {
-                accent
-            };
-            let label = if key == "storage" {
-                disk.map_or("", |mount| mount.path.as_str())
-            } else {
-                ""
-            };
-            let lines = vec![
-                Line::styled(format!(" {value:.1}%  {label}"), signal),
-                Line::from(vec![
-                    Span::raw(" "),
-                    Span::styled("━".repeat(fill), signal),
-                    Span::styled(
-                        "─".repeat(width - fill),
-                        self.edge(surface).add_modifier(Modifier::DIM),
-                    ),
-                ]),
-            ];
-            frame.render_widget(Paragraph::new(lines).style(surface), inner);
+                .map(|mount| mount.used_percent)
+                .max_by(f64::total_cmp);
+            metric("storage", percent(maximum));
         }
-        let block = self
-            .panel(self.edge(accent))
-            .style(surface)
-            .title(Line::styled(format!(" {} ", self.tr("processes")), accent));
-        let inner = block.inner(cards[count - 1]);
-        frame.render_widget(block, cards[count - 1]);
-        let value = self.snapshot.as_ref().map_or_else(
-            || self.tr("unavailable").into(),
-            |sample| {
-                format!(
-                    "{}\n {} {}",
-                    sample.processes.len(),
-                    sample
-                        .processes
-                        .iter()
-                        .filter(|task| task.state == "R")
-                        .count(),
-                    self.tr("running")
-                )
-            },
-        );
-        frame.render_widget(Paragraph::new(format!(" {value}")).style(accent), inner);
+        frame.render_widget(Paragraph::new(Line::from(summary)).style(normal), area);
     }
 
     fn draw_tabs(
@@ -1082,10 +1019,10 @@ impl App {
     }
 
     fn draw_trend(&self, frame: &mut Frame, area: Rect, cpu: bool, style: Style) {
-        let style = if !cpu && self.config.color && self.config.theme == "patrol" {
-            style.fg(Color::Rgb(109, 217, 207))
-        } else {
-            style
+        let style = match (cpu, self.config.color, self.config.theme.as_str()) {
+            (false, true, "patrol") => style.fg(Color::Rgb(109, 217, 207)),
+            (false, true, "purple") => style.fg(Color::Rgb(216, 180, 254)),
+            _ => style,
         };
         let (seconds, period) = PERIODS[if self.section == 12 { self.period } else { 0 }];
         let latest = self.history.back().map_or(0, |sample| sample.0);
@@ -1468,7 +1405,7 @@ mod tests {
     fn custom_colors_apply_only_after_validation() {
         let mut app = App::new(Config::default());
         app.save_color(14, "#oops".into());
-        assert_eq!(app.config.theme, "patrol");
+        assert_eq!(app.config.theme, "purple");
         assert!(app.color_input.take().is_some());
         app.save_color(14, "#31D6B0".into());
         assert_eq!(app.config.theme, "custom");

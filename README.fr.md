@@ -5,12 +5,12 @@
 [Read in English](README.md) · [Télécharger](https://github.com/qbpg/qbpg-monitor/releases) · [Notes de version](CHANGELOG.md)
 
 [![Tests Linux](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.3-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.3)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.4-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.4)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
 Un tableau de bord Linux en terminal pour suivre les ressources, examiner les processus et explorer les journaux locaux.
 
-Le thème Patrol, activé par défaut, associe des panneaux ardoise et un accent ambre. La vue d’ensemble affiche les alertes actives, le processeur, la mémoire, les processus et, en terminal large, le volume le plus rempli.
+Le thème violet par défaut réunit les indicateurs sur une ligne et encadre l’activité et les courbes de coins arrondis. En terminal large, la vue affiche aussi le nombre de processus et le taux de remplissage du volume le plus utilisé.
 
 ![Vue d’ensemble de qbpg-monitor en cours d’exécution dans Alpine Linux](screenshots/overview.png)
 
@@ -23,12 +23,12 @@ Le thème Patrol, activé par défaut, associe des panneaux ardoise et un accent
 L’exemple ci-dessous utilise l’archive x86_64. Sur ARM64, utilisez le fichier qui se termine par `aarch64-unknown-linux-gnu.tar.gz`.
 
 ```sh
-tar -xzf qbpg-monitor-0.1.0-alpha.3-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz
 install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
 "$HOME/.local/bin/qbpg-monitor" --lang fr
 ```
 
-Pour un paquet Debian, exécutez `sudo apt install ./qbpg-monitor_0.1.0-alpha.3_amd64.deb` (utilisez `arm64` sur ARM64).
+Pour un paquet Debian, exécutez `sudo apt install ./qbpg-monitor_0.1.0-alpha.4_amd64.deb` (utilisez `arm64` sur ARM64).
 
 Pour compiler depuis les sources, installez Rust stable, Cargo et un éditeur de liens C, puis lancez ces commandes depuis le dépôt.
 
@@ -59,7 +59,7 @@ Pour utiliser vos propres couleurs, sélectionnez le fond, l’accent ou le text
 
 ```sh
 qbpg-monitor --config
-qbpg-monitor --theme patrol --lang fr
+qbpg-monitor --theme purple --lang fr
 qbpg-monitor --json --refresh 1000
 qbpg-monitor --doctor
 ```

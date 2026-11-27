@@ -27,7 +27,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             lang: "en".into(),
-            theme: "patrol".into(),
+            theme: "purple".into(),
             refresh: 1000,
             mouse: true,
             color: true,

@@ -5,12 +5,12 @@
 [Lire en français](README.fr.md) · [Download](https://github.com/qbpg/qbpg-monitor/releases) · [Changelog](CHANGELOG.md)
 
 [![Linux CI](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.3-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.3)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.4-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.4)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A Linux terminal dashboard for live system metrics, process inspection, and local journal analysis.
 
-The default Patrol theme uses a slate background, amber controls and a live alert indicator. The dashboard shows CPU, memory, process activity and the most-used filesystem when the terminal is wide enough.
+The default Purple theme pairs a compact metric line with rounded activity and trend panels. Wide terminals also show process totals and the highest filesystem usage.
 
 ![qbpg-monitor overview running in Alpine Linux](screenshots/overview.png)
 
@@ -23,12 +23,12 @@ The default Patrol theme uses a slate background, amber controls and a live aler
 For an archive, this example uses the x86_64 build. On ARM64, use the archive ending in `aarch64-unknown-linux-gnu.tar.gz`.
 
 ```sh
-tar -xzf qbpg-monitor-0.1.0-alpha.3-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz
 install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
 "$HOME/.local/bin/qbpg-monitor"
 ```
 
-For a Debian package, run `sudo apt install ./qbpg-monitor_0.1.0-alpha.3_amd64.deb` (use `arm64` on ARM64).
+For a Debian package, run `sudo apt install ./qbpg-monitor_0.1.0-alpha.4_amd64.deb` (use `arm64` on ARM64).
 
 To build from source, install stable Rust, Cargo and a C linker, then run these commands from a checkout.
 
@@ -59,7 +59,7 @@ To set any RGB palette, select Custom background, Custom accent or Custom text, 
 
 ```sh
 qbpg-monitor --config
-qbpg-monitor --theme patrol --lang en
+qbpg-monitor --theme purple --lang en
 qbpg-monitor --json --refresh 1000
 qbpg-monitor --doctor
 ```

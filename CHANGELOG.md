@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Purple returns as the default theme with muted lavender borders.
+- A single metric line replaces the overview cards. The activity and trend panels use rounded corners by default.
+
 ## 0.1.0-alpha.3
 
 - Patrol theme with an amber accent, slate panels and a live diagnostic status.
