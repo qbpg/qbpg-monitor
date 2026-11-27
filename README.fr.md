@@ -5,10 +5,12 @@
 [Read in English](README.md) · [Télécharger](https://github.com/qbpg/qbpg-monitor/releases) · [Notes de version](CHANGELOG.md)
 
 [![Tests Linux](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.2-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.2)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.3-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.3)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
 Un tableau de bord Linux en terminal pour suivre les ressources, examiner les processus et explorer les journaux locaux.
+
+Le thème Patrol, activé par défaut, associe des panneaux ardoise et un accent ambre. La vue d’ensemble affiche les alertes actives, le processeur, la mémoire, les processus et, en terminal large, le volume le plus rempli.
 
 ![Vue d’ensemble de qbpg-monitor en cours d’exécution dans Alpine Linux](screenshots/overview.png)
 
@@ -21,12 +23,12 @@ Un tableau de bord Linux en terminal pour suivre les ressources, examiner les pr
 L’exemple ci-dessous utilise l’archive x86_64. Sur ARM64, utilisez le fichier qui se termine par `aarch64-unknown-linux-gnu.tar.gz`.
 
 ```sh
-tar -xzf qbpg-monitor-0.1.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf qbpg-monitor-0.1.0-alpha.3-x86_64-unknown-linux-gnu.tar.gz
 install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
 "$HOME/.local/bin/qbpg-monitor" --lang fr
 ```
 
-Pour un paquet Debian, exécutez `sudo apt install ./qbpg-monitor_0.1.0-alpha.2_amd64.deb` (utilisez `arm64` sur ARM64).
+Pour un paquet Debian, exécutez `sudo apt install ./qbpg-monitor_0.1.0-alpha.3_amd64.deb` (utilisez `arm64` sur ARM64).
 
 Pour compiler depuis les sources, installez Rust stable, Cargo et un éditeur de liens C, puis lancez ces commandes depuis le dépôt.
 
@@ -51,13 +53,13 @@ Le tableau de bord couvre le processeur, la mémoire, les processus, les disques
 
 ## Personnalisation
 
-Ouvrez les paramètres avec **F2**. Modifiez le thème ou le style des panneaux avec **← / →**. Les thèmes incluent Purple, AMOLED, Midnight, Ocean, Ember, Graphite, Monochrome, High Contrast et Custom. Les panneaux peuvent être arrondis, carrés ou minimalistes.
+Ouvrez les paramètres avec **F2**. Modifiez le thème ou le style des panneaux avec **← / →**. Les thèmes incluent Patrol, Purple, AMOLED, Midnight, Ocean, Ember, Graphite, Monochrome, High Contrast et Custom. Les panneaux peuvent être arrondis, carrés ou minimalistes.
 
 Pour utiliser vos propres couleurs, sélectionnez le fond, l’accent ou le texte personnalisé, appuyez sur **Entrée**, saisissez une valeur comme `#31D6B0`, puis validez avec **Entrée**. La modification active le thème Custom. Appuyez sur **S** pour enregistrer. L’écran permet aussi de régler la largeur des panneaux, l’actualisation, la langue, la souris et les seuils.
 
 ```sh
 qbpg-monitor --config
-qbpg-monitor --theme ocean --lang fr
+qbpg-monitor --theme patrol --lang fr
 qbpg-monitor --json --refresh 1000
 qbpg-monitor --doctor
 ```
