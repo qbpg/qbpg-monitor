@@ -34,10 +34,10 @@ def acquire_terminal():
     fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
 
-def save_frames(screen, directory):
+def save_frames(screen, directory, font_path="/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"):
     from PIL import Image, ImageDraw, ImageFont
 
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 14)
+    font = ImageFont.truetype(font_path, 14)
     width, height = 9, 18
     colors = {"black": "#000000", "white": "#eeeeee", "default": "#130d18"}
     image = Image.new("RGB", (screen.columns * width, screen.lines * height), "#130d18")
@@ -55,7 +55,16 @@ def save_frames(screen, directory):
             if cell.reverse:
                 fg, bg = bg, fg
             draw.rectangle((x * width, y * height, (x + 1) * width - 1, (y + 1) * height - 1), fill=color(bg, "#130d18"))
-            draw.text((x * width, y * height), cell.data, font=font, fill=color(fg, "#eeeeee"))
+            foreground = color(fg, "#eeeeee")
+            if len(cell.data) == 1 and "\u2800" <= cell.data <= "\u28ff":
+                bits = ord(cell.data) - 0x2800
+                dots = [(2, 3), (2, 7), (2, 11), (6, 3), (6, 7), (6, 11), (2, 15), (6, 15)]
+                for bit, (offset_x, offset_y) in enumerate(dots):
+                    if bits & (1 << bit):
+                        left, top = x * width + offset_x, y * height + offset_y
+                        draw.rectangle((left, top, left + 1, top + 1), fill=foreground)
+            else:
+                draw.text((x * width, y * height), cell.data, font=font, fill=foreground)
     if directory is not None:
         image.save(directory / "overview.png")
     return image

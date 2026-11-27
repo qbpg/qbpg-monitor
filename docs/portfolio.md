@@ -7,3 +7,5 @@
 Rust · Ratatui · Crossterm · Serde · TOML · Linux procfs/sysfs
 
 [Repository](https://github.com/qbpg/qbpg-monitor) · [Releases](https://github.com/qbpg/qbpg-monitor/releases) · [Logo](logo.svg)
+
+[Overview capture](../screenshots/overview.png) · [Terminal demo](../screenshots/demo.gif)

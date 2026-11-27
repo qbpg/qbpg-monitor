@@ -4,6 +4,8 @@
 
 qbpg-monitor est un tableau de bord Linux en terminal. Il affiche les métriques du noyau, les processus, les ressources et les diagnostics locaux. Les vues des services, des conteneurs et des journaux dépendent des outils installés et des permissions.
 
+[Capture de l’interface](screenshots/overview.png) · [Démo en terminal](screenshots/demo.gif) · [Rapport de validation](docs/validation.fr.md)
+
 ## Installation
 
 Sur Linux, avec Rust stable, Cargo et un éditeur de liens C, exécutez depuis le dépôt.

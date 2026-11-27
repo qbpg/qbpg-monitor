@@ -14,5 +14,6 @@ The current development version is 0.1.0-alpha.1. Stable 1.0 requires verified r
 - UI: finish user-defined colors, keys, units and visibility. Extend translations to generated help and host-derived labels.
 - Distribution: validate on physical x86_64 and ARM64, representative distributions and WSL2. Evaluate DEB/RPM after archive verification.
 - Baselines: capture sustained and loaded performance, responsiveness, startup and peak RSS under comparable settings.
+- Dependencies: resolve the RustSec advisories in the Ratatui dependency tree before stable release.
 
 A missing or inaccessible host source should remain visibly unavailable.

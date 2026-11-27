@@ -5,9 +5,14 @@
 [Français](README.fr.md) · [Roadmap](ROADMAP.md) · [Releases](https://github.com/qbpg/qbpg-monitor/releases)
 
 [![Linux CI](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.1-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.1)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 qbpg-monitor is a terminal dashboard for Linux with live resource metrics, local system diagnostics, and views for services, containers, and logs. The alpha reads Linux kernel interfaces directly and invokes optional local utilities when their views are open. Standard monitoring runs as an ordinary user.
+
+![Overview recorded from qbpg-monitor running in Alpine Linux](screenshots/overview.png)
+
+[Terminal demo](screenshots/demo.gif) · [Test and benchmark report (French)](docs/validation.fr.md)
 
 ## Install
 

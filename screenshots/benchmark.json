@@ -1,0 +1,38 @@
+{
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "distribution": "Ubuntu 24.04.5 LTS",
+  "terminal": "120x35",
+  "requested_refresh_ms": 1000,
+  "programs": {
+    "qbpg-monitor": {
+      "first_terminal_output_ms": 4.162898999993558,
+      "duration_seconds": 59.836,
+      "sample_interval_seconds": 0.25,
+      "samples": 236,
+      "mean_cpu_percent_one_core": 0.2339726244405908,
+      "max_sample_cpu_percent_one_core": 3.999976800134343,
+      "mean_rss_mib": 4.51319186970339,
+      "peak_sample_rss_mib": 4.54296875
+    },
+    "btop": {
+      "first_terminal_output_ms": 6.680534999986776,
+      "duration_seconds": 59.931,
+      "sample_interval_seconds": 0.25,
+      "samples": 240,
+      "mean_cpu_percent_one_core": 0.2669757700607976,
+      "max_sample_cpu_percent_one_core": 7.977770580498124,
+      "mean_rss_mib": 6.787467447916667,
+      "peak_sample_rss_mib": 6.8046875
+    },
+    "htop": {
+      "first_terminal_output_ms": 279.5887460000017,
+      "duration_seconds": 59.754,
+      "sample_interval_seconds": 0.25,
+      "samples": 238,
+      "mean_cpu_percent_one_core": 0.7028787054808856,
+      "max_sample_cpu_percent_one_core": 7.77560693199708,
+      "mean_rss_mib": 4.712053571428571,
+      "peak_sample_rss_mib": 4.72265625
+    }
+  }
+}
