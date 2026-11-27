@@ -27,7 +27,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             lang: "en".into(),
-            theme: "purple".into(),
+            theme: "patrol".into(),
             refresh: 1000,
             mouse: true,
             color: true,
@@ -46,7 +46,8 @@ impl Default for Config {
     }
 }
 
-pub const THEMES: [&str; 9] = [
+pub const THEMES: [&str; 10] = [
+    "patrol",
     "purple",
     "amoled",
     "midnight",

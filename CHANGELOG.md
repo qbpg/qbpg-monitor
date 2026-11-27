@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.3
+
+- Patrol theme with an amber accent, slate panels and a live diagnostic status.
+- Resource cards show CPU, memory, the fullest filesystem and running processes.
+- Grouped navigation and clearer row selection in narrow and wide terminals.
+
 ## 0.1.0-alpha.2
 
 - Overview with live resource cards and redesigned panels.
