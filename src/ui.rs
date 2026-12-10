@@ -913,12 +913,27 @@ impl App {
             );
         }
         View {
-            list,
+            list: if self.section == 0 { Rect::default() } else { list },
             start,
             header,
             height,
             tabs,
         }
+    }
+
+    fn row_count(&self, rows: &[String]) -> usize {
+        if self.section != 0 {
+            return rows.len();
+        }
+        let Some(sample) = &self.snapshot else {
+            return 1;
+        };
+        self.config.dashboard_panels.iter().map(|panel| match panel.as_str() {
+            "network" => sample.network.len(),
+            "storage" => sample.mounts.len(),
+            "processes" => sample.processes.len(),
+            _ => 1,
+        }).max().unwrap_or(1)
     }
 
     fn toggle_panel(&mut self, index: usize) {
@@ -1355,7 +1370,7 @@ pub fn run(mut config: Config, welcome: bool) -> io::Result<()> {
         }
         if dirty {
             rows = app.rows();
-            app.row = app.row.min(rows.len().saturating_sub(1));
+            app.row = app.row.min(app.row_count(&rows).saturating_sub(1));
             terminal.draw(|frame| view = app.draw(frame, &rows))?;
             dirty = false;
         }
@@ -1463,7 +1478,7 @@ pub fn run(mut config: Config, welcome: bool) -> io::Result<()> {
                     KeyCode::PageUp => app.row = app.row.saturating_sub(view.height.max(1)),
                     KeyCode::PageDown => app.row = app.row.saturating_add(view.height.max(1)),
                     KeyCode::Home => app.row = 0,
-                    KeyCode::End => app.row = rows.len().saturating_sub(1),
+                    KeyCode::End => app.row = app.row_count(&rows).saturating_sub(1),
                     KeyCode::Char('/') if app.section != 14 => {
                         app.editing = true;
                         app.row = 0;
