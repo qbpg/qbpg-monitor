@@ -1,4 +1,4 @@
-<img src="docs/logo.svg" width="72" alt="Logo de qbpg-monitor">
+![Bannière de qbpg-monitor](docs/banner.png)
 
 # qbpg OS
 
