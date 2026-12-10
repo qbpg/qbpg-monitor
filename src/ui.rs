@@ -913,7 +913,11 @@ impl App {
             );
         }
         View {
-            list: if self.section == 0 { Rect::default() } else { list },
+            list: if self.section == 0 {
+                Rect::default()
+            } else {
+                list
+            },
             start,
             header,
             height,
@@ -928,12 +932,17 @@ impl App {
         let Some(sample) = &self.snapshot else {
             return 1;
         };
-        self.config.dashboard_panels.iter().map(|panel| match panel.as_str() {
-            "network" => sample.network.len(),
-            "storage" => sample.mounts.len(),
-            "processes" => sample.processes.len(),
-            _ => 1,
-        }).max().unwrap_or(1)
+        self.config
+            .dashboard_panels
+            .iter()
+            .map(|panel| match panel.as_str() {
+                "network" => sample.network.len(),
+                "storage" => sample.mounts.len(),
+                "processes" => sample.processes.len(),
+                _ => 1,
+            })
+            .max()
+            .unwrap_or(1)
     }
 
     fn toggle_panel(&mut self, index: usize) {
