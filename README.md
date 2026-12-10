@@ -5,7 +5,7 @@
 [Lire en français](README.fr.md) · [Download](https://github.com/qbpg/qbpg-monitor/releases) · [Changelog](CHANGELOG.md)
 
 [![Linux CI](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml/badge.svg)](https://github.com/qbpg/qbpg-monitor/actions/workflows/linux.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.5-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.5)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.6-A855F7)](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.6)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 qbpg OS (qbpg-monitor) is a Linux system monitor that runs in your terminal. Track resource usage live, inspect individual processes, and search the local systemd journal.
@@ -22,17 +22,17 @@ Available metrics depend on the Linux interfaces, permissions and utilities on y
 
 ## Install on Linux
 
-The current release is [**0.1.0-alpha.5**](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.5), a prerelease. Choose your distribution and processor architecture below. Each download link points directly to a published release file.
+The current release is [**0.1.0-alpha.6**](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.6), a prerelease. Choose your distribution and processor architecture below. Each download link points directly to a published release file.
 
 | Distribution | Format | x86_64 / amd64 | ARM64 / aarch64 |
 | --- | --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/cachyos/00BFA5" width="20" height="20" alt=""> CachyOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-aarch64-unknown-linux-gnu.tar.gz) |
-| <img src="https://cdn.simpleicons.org/archlinux/1793D1" width="20" height="20" alt=""> Arch Linux | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-aarch64-unknown-linux-gnu.tar.gz) |
-| <img src="https://cdn.simpleicons.org/ubuntu/E95420" width="20" height="20" alt=""> Ubuntu | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_arm64.deb) |
-| <img src="https://cdn.simpleicons.org/debian/A81D33" width="20" height="20" alt=""> Debian | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_arm64.deb) |
-| <img src="https://cdn.simpleicons.org/linuxmint/87CF3E" width="20" height="20" alt=""> Linux Mint / <img src="https://cdn.simpleicons.org/popos/48B9C7" width="20" height="20" alt=""> Pop!_OS | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor_0.1.0-alpha.5_arm64.deb) |
-| <img src="https://cdn.simpleicons.org/manjaro/35BF5C" width="20" height="20" alt=""> Manjaro / <img src="https://cdn.simpleicons.org/endeavouros/7F7FFF" width="20" height="20" alt=""> EndeavourOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-aarch64-unknown-linux-gnu.tar.gz) |
-| <img src="https://cdn.simpleicons.org/fedora/51A2DA" width="20" height="20" alt=""> Fedora / <img src="https://cdn.simpleicons.org/opensuse/73BA25" width="20" height="20" alt=""> openSUSE | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/qbpg-monitor-0.1.0-alpha.5-aarch64-unknown-linux-gnu.tar.gz) |
+| <img src="https://cdn.simpleicons.org/cachyos/00BFA5" width="20" height="20" alt=""> CachyOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-aarch64-unknown-linux-gnu.tar.gz) |
+| <img src="https://cdn.simpleicons.org/archlinux/1793D1" width="20" height="20" alt=""> Arch Linux | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-aarch64-unknown-linux-gnu.tar.gz) |
+| <img src="https://cdn.simpleicons.org/ubuntu/E95420" width="20" height="20" alt=""> Ubuntu | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_arm64.deb) |
+| <img src="https://cdn.simpleicons.org/debian/A81D33" width="20" height="20" alt=""> Debian | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_arm64.deb) |
+| <img src="https://cdn.simpleicons.org/linuxmint/87CF3E" width="20" height="20" alt=""> Linux Mint / <img src="https://cdn.simpleicons.org/popos/48B9C7" width="20" height="20" alt=""> Pop!_OS | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor_0.1.0-alpha.6_arm64.deb) |
+| <img src="https://cdn.simpleicons.org/manjaro/35BF5C" width="20" height="20" alt=""> Manjaro / <img src="https://cdn.simpleicons.org/endeavouros/7F7FFF" width="20" height="20" alt=""> EndeavourOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-aarch64-unknown-linux-gnu.tar.gz) |
+| <img src="https://cdn.simpleicons.org/fedora/51A2DA" width="20" height="20" alt=""> Fedora / <img src="https://cdn.simpleicons.org/opensuse/73BA25" width="20" height="20" alt=""> openSUSE | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/qbpg-monitor-0.1.0-alpha.6-aarch64-unknown-linux-gnu.tar.gz) |
 
 The ARM64 column identifies the available build; it does not mean every listed distribution offers an ARM64 edition. Check your architecture with `uname -m`: `x86_64` means an Intel/AMD 64-bit PC, and `aarch64` means ARM64.
 
@@ -40,7 +40,7 @@ These GNU/Linux builds use glibc and are built on Ubuntu 24.04. The table recomm
 
 ### Verify your download
 
-Download [SHA256SUMS](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.5/SHA256SUMS) into the same directory as your chosen file, then run:
+Download [SHA256SUMS](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.6/SHA256SUMS) into the same directory as your chosen file, then run:
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
@@ -53,7 +53,7 @@ Check that your downloaded file is listed with `OK` before installing it.
 Download the `.tar.gz` file for your architecture. This example uses x86_64; replace the filename with the ARM64 archive name when needed.
 
 ```sh
-tar -xzf qbpg-monitor-0.1.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf qbpg-monitor-0.1.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz
 sh install.sh
 qbpg
 ```
@@ -65,11 +65,11 @@ The installer uses `/usr/local/bin` and requests sudo when needed, so the comman
 Download the `.deb` file for your architecture, then install it from your download directory:
 
 ```sh
-sudo apt install ./qbpg-monitor_0.1.0-alpha.5_amd64.deb
+sudo apt install ./qbpg-monitor_0.1.0-alpha.6_amd64.deb
 qbpg
 ```
 
-On ARM64, use `qbpg-monitor_0.1.0-alpha.5_arm64.deb`. APT checks the package's declared dependencies before installation.
+On ARM64, use `qbpg-monitor_0.1.0-alpha.6_arm64.deb`. APT checks the package's declared dependencies before installation.
 
 ### Build from source
 
@@ -105,7 +105,7 @@ qbpg --update
 qbpg -update
 ```
 
-The updater checks published GitHub releases, selects the x86_64 or ARM64 file, and verifies its SHA-256 checksum. It keeps your configuration. Archive installations replace the executable only after checking that the new binary runs and reports the expected version. Debian package installations update through APT and may request your sudo password. An archive installed in `/usr/local/bin` normally needs `sudo qbpg update`; a writable user installation can use `qbpg update` directly. Python 3.9 or newer, CA certificates and internet access are required. On CachyOS/Arch, install the update dependencies with `sudo pacman -S --needed python ca-certificates`.
+The updater checks published GitHub releases, selects the x86_64 or ARM64 file, and verifies its SHA-256 checksum. It keeps your configuration. Archive installations replace the executable only after checking that the new binary runs and reports the expected version. Debian package installations update through APT and may request your sudo password. An archive installed in `/usr/local/bin` requests your sudo password automatically when needed; writable user installations update directly. In a non-interactive session, use `sudo qbpg update` for system installations. Python 3.9 or newer, CA certificates and internet access are required. On CachyOS/Arch, install the update dependencies with `sudo pacman -S --needed python ca-certificates`.
 
 Alpha versions follow published prereleases; stable versions follow stable releases. If no newer version exists, the command reports that qbpg OS is up to date. In Settings, save your language with S to use it with `--dashboard`; the welcome screen still starts with English selected.
 

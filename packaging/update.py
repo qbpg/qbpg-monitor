@@ -88,6 +88,12 @@ def main(current, executable, language):
     for name in (filename, "SHA256SUMS"):
         if not assets[name]["browser_download_url"].startswith(expected_prefix):
             raise ValueError("Release asset belongs to an unexpected repository")
+    if not managed and not os.access(installed.parent, os.W_OK):
+        if os.geteuid() != 0 and sys.stdin.isatty() and shutil.which("sudo"):
+            say("Administrator permission is needed to update this installation.", "Des droits administrateur sont nécessaires pour cette installation.")
+            subprocess.run(["sudo", str(installed), "--update", "--lang", language], check=True)
+            return
+        raise PermissionError("Installation directory is not writable; run sudo qbpg update")
     manifest = request(assets["SHA256SUMS"]["browser_download_url"], 1024 * 1024).decode("utf-8")
     data = request(assets[filename]["browser_download_url"], MAX_DOWNLOAD)
     verify(filename, data, manifest)

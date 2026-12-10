@@ -21,6 +21,20 @@ class Updates(unittest.TestCase):
         self.assertLess(updater.version_key("v0.1.0-rc.2"), updater.version_key("v0.1.0"))
         self.assertIsNone(updater.version_key("../../bin"))
 
+    def test_system_archive_requests_sudo(self):
+        release = {"tag_name": "v0.1.0-alpha.7", "prerelease": True, "assets": [
+            {"name": name, "state": "uploaded", "browser_download_url": f"https://github.com/{updater.REPOSITORY}/releases/download/v0.1.0-alpha.7/{name}"}
+            for name in ["qbpg-monitor-0.1.0-alpha.7-x86_64-unknown-linux-gnu.tar.gz", "SHA256SUMS"]
+        ]}
+        with tempfile.TemporaryDirectory() as directory:
+            installed = Path(directory) / "qbpg"
+            installed.write_bytes(b"old-installation")
+            with patch.object(updater.platform, "machine", return_value="x86_64"), patch.object(updater.platform, "system", return_value="Linux"), patch.object(updater, "request", return_value=json.dumps([release]).encode()) as request, patch.object(updater.os, "access", return_value=False), patch.object(updater.os, "geteuid", return_value=1000, create=True), patch.object(updater.sys.stdin, "isatty", return_value=True), patch.object(updater.shutil, "which", return_value="/usr/bin/sudo"), patch.object(updater.subprocess, "run") as run:
+                updater.main("0.1.0-alpha.6", str(installed), "fr")
+                run.assert_called_once_with(["sudo", str(installed), "--update", "--lang", "fr"], check=True)
+                self.assertEqual(request.call_count, 1)
+                self.assertEqual(installed.read_bytes(), b"old-installation")
+
     def test_checksum_is_required(self):
         data = b"release"
         digest = hashlib.sha256(data).hexdigest()

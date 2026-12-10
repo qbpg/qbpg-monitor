@@ -1,6 +1,6 @@
 [package]
 name = "qbpg-monitor"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 autobins = false
 default-run = "qbpg"
 edition = "2021"

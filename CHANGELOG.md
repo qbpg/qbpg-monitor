@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
+- Request sudo automatically when qbpg update needs permission to replace a system-wide archive installation.
+- Keep all 0.1.0-alpha.5 launcher, dashboard and verified update improvements.
+
 ## 0.1.0-alpha.5
 
 - Add the qbpg OS welcome screen with English/French selection and a five-second countdown.

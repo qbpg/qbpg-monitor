@@ -1,6 +1,8 @@
-# qbpg OS — 0.1.0-alpha.5
+# qbpg OS — 0.1.0-alpha.6
 
 ## English
+
+System-wide archive installations now request sudo automatically when running `qbpg update`.
 
 - Launch with `qbpg` (or `QBPG`). The welcome screen defaults to English; use Up/Down to select Français. Press Enter or wait five seconds to open the selected language.
 - Display CPU, memory, network, storage and processes together. F4 opens panel selection, Space toggles a panel and S saves the layout.
@@ -9,6 +11,8 @@
 - Existing `qbpg-monitor` commands and configuration files remain compatible. This is a Linux terminal application, not a bootable operating system.
 
 ## Français
+
+Les installations système depuis une archive demandent maintenant sudo automatiquement avec `qbpg update`.
 
 - Lancez `qbpg` (ou `QBPG`). L’accueil sélectionne English par défaut ; utilisez Haut/Bas pour choisir Français. Entrée ou un délai de cinq secondes ouvre la langue sélectionnée.
 - Affichez ensemble le processeur, la mémoire, le réseau, le stockage et les processus. F4 ouvre la sélection, Espace active un panneau et S enregistre la disposition.
