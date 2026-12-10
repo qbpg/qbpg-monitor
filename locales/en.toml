@@ -1,4 +1,8 @@
 overview = "Overview"
+panels = "Dashboard panels"
+panels_help = "Up/Down: select | Space: toggle | S: save | Enter: close"
+dashboard_help = "F4: choose panels | Up/Down: scroll | F1: help | F2: settings | F3: logs"
+free = "free"
 available_memory = "Available memory"
 no_alerts = "No active alerts"
 alerts = "Active alerts"
@@ -82,3 +86,4 @@ logs_warn = "Warnings and errors"
 logs_error = "Errors"
 logs_paused = "Paused"
 logs_live = "Live"
+

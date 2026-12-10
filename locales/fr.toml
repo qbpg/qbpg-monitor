@@ -82,3 +82,8 @@ logs_live = "En direct"
 available_memory = "Mémoire disponible"
 no_alerts = "Aucune alerte active"
 alerts = "Alertes actives"
+
+panels = "Panneaux du tableau de bord"
+panels_help = "Haut/Bas : choisir | Espace : activer | S : enregistrer | Entrée : fermer"
+dashboard_help = "F4 : choisir les panneaux | Haut/Bas : défiler | F1 : aide | F2 : paramètres | F3 : journaux"
+free = "libres"
