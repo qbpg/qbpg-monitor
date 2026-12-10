@@ -22,11 +22,12 @@ jobs:
       - name: Format feature branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/qbpg-os-launcher'
         run: |
+          cargo +stable update -p serde_json --precise 1.0.157
           cargo +stable fmt --all
           if ! git diff --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add src
+            git add src Cargo.lock
             git commit -m 'style: format qbpg OS launcher'
             git push origin HEAD:feature/qbpg-os-launcher
           fi
