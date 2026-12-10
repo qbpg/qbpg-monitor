@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
+- Add the qbpg OS welcome screen with English/French selection and a five-second countdown.
+- Install qbpg and QBPG launch commands while keeping qbpg-monitor compatibility.
+- Add configurable CPU, memory, network, storage and process panels (F4).
+- Add verified GitHub updates through qbpg update, --update and -update, with architecture selection and Debian package handling.
+- Update English/French guides and installers; automatically publish new versions after Linux checks pass on main.
+
 ## 0.1.0-alpha.4
 
 - Purple returns as the default theme with muted lavender borders.
@@ -25,3 +33,4 @@
 - Optional systemd, journal, container and hardware integrations.
 - Bounded session history, CSV/JSON export and configurable sustained thresholds.
 - Confirmed process signals via Linux pidfds.
+

@@ -21,6 +21,7 @@ pub struct Config {
     pub custom_accent: String,
     pub custom_text: String,
     pub panel_style: String,
+    pub dashboard_panels: Vec<String>,
 }
 
 impl Default for Config {
@@ -42,6 +43,9 @@ impl Default for Config {
             custom_accent: "#A855F7".into(),
             custom_text: "#E6E1EE".into(),
             panel_style: "rounded".into(),
+            dashboard_panels: ["cpu", "memory", "network", "storage"]
+                .map(String::from)
+                .into(),
         }
     }
 }
@@ -59,6 +63,7 @@ pub const THEMES: [&str; 10] = [
     "custom",
 ];
 pub const PANEL_STYLES: [&str; 3] = ["rounded", "square", "minimal"];
+pub const DASHBOARD_PANELS: [&str; 5] = ["cpu", "memory", "network", "storage", "processes"];
 
 pub fn rgb(hex: &str) -> Option<(u8, u8, u8)> {
     let hex = hex.strip_prefix('#')?;
@@ -99,6 +104,19 @@ impl Config {
         }
         if !PANEL_STYLES.contains(&self.panel_style.as_str()) {
             return Err("panel_style");
+        }
+        if self.dashboard_panels.is_empty()
+            || self
+                .dashboard_panels
+                .iter()
+                .any(|panel| !DASHBOARD_PANELS.contains(&panel.as_str()))
+            || self
+                .dashboard_panels
+                .iter()
+                .enumerate()
+                .any(|(i, panel)| self.dashboard_panels[..i].contains(panel))
+        {
+            return Err("dashboard_panels");
         }
         for (key, value) in [
             ("custom_background", &self.custom_background),

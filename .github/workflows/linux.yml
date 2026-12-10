@@ -1,7 +1,7 @@
 name: Linux CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/qbpg-os-launcher]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -10,7 +10,33 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - name: Format feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/qbpg-os-launcher'
+        run: |
+          cargo +stable update -p serde_json --precise 1.0.157
+          cargo +stable fmt --all
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add src Cargo.lock
+            git commit -m 'style: format qbpg OS launcher'
+            git push origin HEAD:feature/qbpg-os-launcher
+          fi
+      - run: cargo +stable fmt --all -- --check
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   linux:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -22,12 +48,17 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --all -- --check
       - run: cargo +stable clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo +stable test --locked --all-features
       - run: cargo +stable build --locked --release --target "${{ matrix.target }}"
       - run: python3 tests/pty_smoke.py "target/${{ matrix.target }}/release/qbpg-monitor"
+      - run: python3 tests/launch_smoke.py "target/${{ matrix.target }}/release/qbpg"
+      - run: '"target/${{ matrix.target }}/release/QBPG" --version'
+      - run: python3 tests/update_test.py
       - name: Package
         run: |
           mkdir -p dist
@@ -35,8 +66,13 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" = tag ]]; then
             test "$GITHUB_REF_NAME" = "v$version"
           fi
-          tar -czf "dist/qbpg-monitor-$version-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" qbpg-monitor -C "$GITHUB_WORKSPACE" LICENSE README.md README.fr.md
-          bash packaging/deb.sh "target/${{ matrix.target }}/release/qbpg-monitor" "$version" dist
+          tar -czf "dist/qbpg-monitor-$version-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" qbpg qbpg-monitor -C "$GITHUB_WORKSPACE" LICENSE README.md README.fr.md -C "$GITHUB_WORKSPACE/packaging" install.sh
+          bash packaging/deb.sh "target/${{ matrix.target }}/release/qbpg" "$version" dist
+          mkdir -p "$RUNNER_TEMP/qbpg-install-test"
+          tar -xzf "dist/qbpg-monitor-$version-${{ matrix.target }}.tar.gz" -C "$RUNNER_TEMP/qbpg-install-test"
+          (cd "$RUNNER_TEMP/qbpg-install-test" && HOME="$RUNNER_TEMP/qbpg-home" sh install.sh --user)
+          "$RUNNER_TEMP/qbpg-home/.local/bin/qbpg" --version
+          "$RUNNER_TEMP/qbpg-home/.local/bin/QBPG" --version
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
@@ -59,19 +95,23 @@ jobs:
           if-no-files-found: error
 
   audit:
+    needs: prepare
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
       - run: cargo install cargo-audit --locked
       - run: cargo audit
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: [linux, audit]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: '*-unknown-linux-gnu'
@@ -80,7 +120,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag is already published; keeping its assets unchanged."
+            exit 0
+          fi
           sha256sum ./*.tar.gz ./*.deb > SHA256SUMS
           flags=()
-          [[ "$GITHUB_REF_NAME" = *-* ]] && flags+=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" ./*.tar.gz ./*.deb SHA256SUMS
+          [[ "$tag" = *-* ]] && flags+=(--prerelease)
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "qbpg OS $version" --notes-file docs/release-notes.md "${flags[@]}" ./*.tar.gz ./*.deb SHA256SUMS
+

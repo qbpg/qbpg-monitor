@@ -1,5 +1,3 @@
-#![cfg(target_os = "linux")]
-
 mod collectors;
 mod config;
 mod diagnostics;
@@ -7,14 +5,25 @@ mod history;
 mod integrations;
 mod process_control;
 mod ui;
+mod welcome;
 
 use std::{error::Error, fs, io, thread, time::Duration};
 
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(version, about)]
+#[command(
+    name = "qbpg",
+    version,
+    about = "qbpg OS — Linux terminal system monitor"
+)]
 struct Args {
+    #[command(subcommand)]
+    command: Option<Command>,
+    #[arg(long)]
+    update: bool,
+    #[arg(long)]
+    dashboard: bool,
     #[arg(long, value_parser = ["en", "fr"])]
     lang: Option<String>,
     #[arg(long)]
@@ -35,7 +44,34 @@ struct Args {
     reset_config: bool,
 }
 
+#[derive(Subcommand)]
+enum Command {
+    /// Download and install the newest compatible GitHub release.
+    Update,
+}
+
 fn run(args: Args) -> Result<(), Box<dyn Error>> {
+    if args.update || matches!(args.command, Some(Command::Update)) {
+        let status = std::process::Command::new("python3")
+            .arg("-c")
+            .arg(include_str!("../packaging/update.py"))
+            .arg(env!("CARGO_PKG_VERSION"))
+            .arg(std::env::current_exe()?)
+            .arg(args.lang.as_deref().unwrap_or("en"))
+            .status()
+            .map_err(|error| format!("Update requires Python 3: {error}"))?;
+        if !status.success() {
+            return Err("update failed; check the message above".into());
+        }
+        return Ok(());
+    }
+    let welcome = !args.dashboard
+        && args.lang.is_none()
+        && std::env::args_os().next().is_some_and(|path| {
+            std::path::Path::new(&path)
+                .file_name()
+                .is_some_and(|name| name == "qbpg" || name == "QBPG")
+        });
     if args.reset_config {
         match fs::remove_file(config::path()?) {
             Ok(()) => {}
@@ -68,13 +104,20 @@ fn run(args: Args) -> Result<(), Box<dyn Error>> {
         thread::sleep(Duration::from_millis(config.refresh));
         println!("{}", serde_json::to_string_pretty(&sampler.sample())?);
     } else {
-        ui::run(config)?;
+        ui::run(config, welcome)?;
     }
     Ok(())
 }
 
 fn main() -> std::process::ExitCode {
-    match run(Args::parse()) {
+    let arguments = std::env::args_os().map(|arg| {
+        if arg == "-update" {
+            "--update".into()
+        } else {
+            arg
+        }
+    });
+    match run(Args::parse_from(arguments)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("qbpg-monitor: {}", collectors::clean(&error.to_string()));
