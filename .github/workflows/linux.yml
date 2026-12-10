@@ -57,6 +57,7 @@ jobs:
       - run: cargo +stable build --locked --release --target "${{ matrix.target }}"
       - run: python3 tests/pty_smoke.py "target/${{ matrix.target }}/release/qbpg-monitor"
       - run: python3 tests/launch_smoke.py "target/${{ matrix.target }}/release/qbpg"
+      - run: '"target/${{ matrix.target }}/release/QBPG" --version'
       - run: python3 tests/update_test.py
       - name: Package
         run: |

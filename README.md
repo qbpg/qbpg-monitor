@@ -105,7 +105,7 @@ qbpg --update
 qbpg -update
 ```
 
-The updater checks published GitHub releases, selects the x86_64 or ARM64 file, and verifies its SHA-256 checksum. It keeps your configuration. Archive installations replace the executable only after checking that the new binary runs and reports the expected version. Debian package installations update through APT and may request your sudo password. An archive installed in `/usr/local/bin` normally needs `sudo qbpg update`; a writable user installation can use `qbpg update` directly. Python 3, CA certificates and internet access are required. On CachyOS/Arch, install the update dependencies with `sudo pacman -S --needed python ca-certificates`.
+The updater checks published GitHub releases, selects the x86_64 or ARM64 file, and verifies its SHA-256 checksum. It keeps your configuration. Archive installations replace the executable only after checking that the new binary runs and reports the expected version. Debian package installations update through APT and may request your sudo password. An archive installed in `/usr/local/bin` normally needs `sudo qbpg update`; a writable user installation can use `qbpg update` directly. Python 3.9 or newer, CA certificates and internet access are required. On CachyOS/Arch, install the update dependencies with `sudo pacman -S --needed python ca-certificates`.
 
 Alpha versions follow published prereleases; stable versions follow stable releases. If no newer version exists, the command reports that qbpg OS is up to date. In Settings, save your language with S to use it with `--dashboard`; the welcome screen still starts with English selected.
 

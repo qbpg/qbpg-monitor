@@ -28,7 +28,7 @@ Package: qbpg-monitor
 Version: $version
 Architecture: $architecture
 Maintainer: qbpg <qbpg@users.noreply.github.com>
-Depends: libc6 (>= $minimum_glibc), libgcc-s1, python3, ca-certificates
+Depends: libc6 (>= $minimum_glibc), libgcc-s1, python3 (>= 3.9), ca-certificates
 Section: admin
 Priority: optional
 Homepage: https://github.com/qbpg/qbpg-monitor
