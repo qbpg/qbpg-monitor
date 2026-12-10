@@ -43,7 +43,9 @@ impl Default for Config {
             custom_accent: "#A855F7".into(),
             custom_text: "#E6E1EE".into(),
             panel_style: "rounded".into(),
-            dashboard_panels: ["cpu", "memory", "network", "storage"].map(String::from).into(),
+            dashboard_panels: ["cpu", "memory", "network", "storage"]
+                .map(String::from)
+                .into(),
         }
     }
 }
@@ -104,8 +106,15 @@ impl Config {
             return Err("panel_style");
         }
         if self.dashboard_panels.is_empty()
-            || self.dashboard_panels.iter().any(|panel| !DASHBOARD_PANELS.contains(&panel.as_str()))
-            || self.dashboard_panels.iter().enumerate().any(|(i, panel)| self.dashboard_panels[..i].contains(panel))
+            || self
+                .dashboard_panels
+                .iter()
+                .any(|panel| !DASHBOARD_PANELS.contains(&panel.as_str()))
+            || self
+                .dashboard_panels
+                .iter()
+                .enumerate()
+                .any(|(i, panel)| self.dashboard_panels[..i].contains(panel))
         {
             return Err("dashboard_panels");
         }
@@ -190,4 +199,3 @@ mod tests {
         assert!(toml::from_str::<Config>("typo = true").is_err());
     }
 }
-

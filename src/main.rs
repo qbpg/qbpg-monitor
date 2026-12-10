@@ -12,7 +12,11 @@ use std::{error::Error, fs, io, thread, time::Duration};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "qbpg", version, about = "qbpg OS — Linux terminal system monitor")]
+#[command(
+    name = "qbpg",
+    version,
+    about = "qbpg OS — Linux terminal system monitor"
+)]
 struct Args {
     #[command(subcommand)]
     command: Option<Command>,
@@ -61,9 +65,12 @@ fn run(args: Args) -> Result<(), Box<dyn Error>> {
         }
         return Ok(());
     }
-    let welcome = !args.dashboard && args.lang.is_none()
+    let welcome = !args.dashboard
+        && args.lang.is_none()
         && std::env::args_os().next().is_some_and(|path| {
-            std::path::Path::new(&path).file_name().is_some_and(|name| name == "qbpg" || name == "QBPG")
+            std::path::Path::new(&path)
+                .file_name()
+                .is_some_and(|name| name == "qbpg" || name == "QBPG")
         });
     if args.reset_config {
         match fs::remove_file(config::path()?) {
@@ -103,7 +110,13 @@ fn run(args: Args) -> Result<(), Box<dyn Error>> {
 }
 
 fn main() -> std::process::ExitCode {
-    let arguments = std::env::args_os().map(|arg| if arg == "-update" { "--update".into() } else { arg });
+    let arguments = std::env::args_os().map(|arg| {
+        if arg == "-update" {
+            "--update".into()
+        } else {
+            arg
+        }
+    });
     match run(Args::parse_from(arguments)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -112,4 +125,3 @@ fn main() -> std::process::ExitCode {
         }
     }
 }
-

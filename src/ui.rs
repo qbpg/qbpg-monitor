@@ -709,7 +709,10 @@ impl App {
         .split(area);
         let banner = self.surface(normal);
         frame.render_widget(Block::default().style(banner), bands[0]);
-        let title = format!(" qbpg OS  /  qbpg-monitor  /  {}", self.tr(SECTIONS[self.section]));
+        let title = format!(
+            " qbpg OS  /  qbpg-monitor  /  {}",
+            self.tr(SECTIONS[self.section])
+        );
         frame.render_widget(
             Paragraph::new(title).style(banner.fg(accent).add_modifier(Modifier::BOLD)),
             bands[0],
@@ -875,14 +878,39 @@ impl App {
                 area.width - 2 * (area.width / 10),
                 area.height - 2 * (area.height / 5),
             );
-            let mut lines = DASHBOARD_PANELS.iter().enumerate().map(|(index, key)| {
-                let checked = self.config.dashboard_panels.iter().any(|panel| panel == key);
-                Line::styled(format!("{} [{}] {}", if index == selected { ">" } else { " " }, if checked { "x" } else { " " }, self.tr(key)), if index == selected { highlight } else { normal })
-            }).collect::<Vec<_>>();
+            let mut lines = DASHBOARD_PANELS
+                .iter()
+                .enumerate()
+                .map(|(index, key)| {
+                    let checked = self
+                        .config
+                        .dashboard_panels
+                        .iter()
+                        .any(|panel| panel == key);
+                    Line::styled(
+                        format!(
+                            "{} [{}] {}",
+                            if index == selected { ">" } else { " " },
+                            if checked { "x" } else { " " },
+                            self.tr(key)
+                        ),
+                        if index == selected { highlight } else { normal },
+                    )
+                })
+                .collect::<Vec<_>>();
             lines.push(Line::from(""));
             lines.push(Line::from(self.tr("panels_help")));
             frame.render_widget(Clear, popup);
-            frame.render_widget(Paragraph::new(lines).style(normal).wrap(Wrap { trim: false }).block(self.panel(highlight).title(format!(" {} ", self.tr("panels")))), popup);
+            frame.render_widget(
+                Paragraph::new(lines)
+                    .style(normal)
+                    .wrap(Wrap { trim: false })
+                    .block(
+                        self.panel(highlight)
+                            .title(format!(" {} ", self.tr("panels"))),
+                    ),
+                popup,
+            );
         }
         View {
             list,
@@ -895,7 +923,12 @@ impl App {
 
     fn toggle_panel(&mut self, index: usize) {
         let key = DASHBOARD_PANELS[index];
-        if let Some(position) = self.config.dashboard_panels.iter().position(|panel| panel == key) {
+        if let Some(position) = self
+            .config
+            .dashboard_panels
+            .iter()
+            .position(|panel| panel == key)
+        {
             if self.config.dashboard_panels.len() > 1 {
                 self.config.dashboard_panels.remove(position);
             }
@@ -909,12 +942,23 @@ impl App {
         let count = self.config.dashboard_panels.len();
         let columns = if area.width >= 80 && count > 1 { 2 } else { 1 };
         let row_count = count.div_ceil(columns);
-        let rows = Layout::vertical(vec![Constraint::Ratio(1, row_count as u32); row_count]).spacing(1).split(area);
+        let rows = Layout::vertical(vec![Constraint::Ratio(1, row_count as u32); row_count])
+            .spacing(1)
+            .split(area);
         for (index, key) in self.config.dashboard_panels.iter().enumerate() {
             let last_single = columns == 2 && index == count - 1 && count % 2 == 1;
-            let cells = Layout::horizontal(vec![Constraint::Ratio(1, columns as u32); columns]).spacing(1).split(rows[index / columns]);
-            let cell = if last_single { rows[index / columns] } else { cells[index % columns] };
-            let block = self.panel(self.edge(accent)).title(format!(" {} ", self.tr(key))).padding(Padding::horizontal(1));
+            let cells = Layout::horizontal(vec![Constraint::Ratio(1, columns as u32); columns])
+                .spacing(1)
+                .split(rows[index / columns]);
+            let cell = if last_single {
+                rows[index / columns]
+            } else {
+                cells[index % columns]
+            };
+            let block = self
+                .panel(self.edge(accent))
+                .title(format!(" {} ", self.tr(key)))
+                .padding(Padding::horizontal(1));
             let inside = block.inner(cell);
             frame.render_widget(block, cell);
             let Some(sample) = &self.snapshot else {
@@ -925,20 +969,75 @@ impl App {
                 self.draw_trend(frame, inside, key == "cpu", accent);
                 continue;
             }
-            let rate = |value: Option<f64>| value.map_or_else(|| "-".into(), |value| format!("{}/s", bytes(value)));
+            let rate = |value: Option<f64>| {
+                value.map_or_else(|| "-".into(), |value| format!("{}/s", bytes(value)))
+            };
             let lines = match key.as_str() {
-                "network" => sample.network.iter().map(|interface| format!("{}  RX {}  TX {}", interface.name, rate(interface.receive_bytes_per_second), rate(interface.send_bytes_per_second))).collect::<Vec<_>>(),
-                "storage" => sample.mounts.iter().map(|mount| format!("{}  {:.1}%  {} {}", mount.path, mount.used_percent, bytes(mount.available_bytes as f64), self.tr("free"))).collect(),
+                "network" => sample
+                    .network
+                    .iter()
+                    .map(|interface| {
+                        format!(
+                            "{}  RX {}  TX {}",
+                            interface.name,
+                            rate(interface.receive_bytes_per_second),
+                            rate(interface.send_bytes_per_second)
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+                "storage" => sample
+                    .mounts
+                    .iter()
+                    .map(|mount| {
+                        format!(
+                            "{}  {:.1}%  {} {}",
+                            mount.path,
+                            mount.used_percent,
+                            bytes(mount.available_bytes as f64),
+                            self.tr("free")
+                        )
+                    })
+                    .collect(),
                 "processes" => {
                     let mut tasks = sample.processes.iter().collect::<Vec<_>>();
-                    tasks.sort_unstable_by(|a, b| b.cpu_percent.unwrap_or(0.0).total_cmp(&a.cpu_percent.unwrap_or(0.0)));
-                    tasks.into_iter().map(|task| format!("{}  {}  {:.1}%", task.pid, task.name, task.cpu_percent.unwrap_or(0.0))).collect()
+                    tasks.sort_unstable_by(|a, b| {
+                        b.cpu_percent
+                            .unwrap_or(0.0)
+                            .total_cmp(&a.cpu_percent.unwrap_or(0.0))
+                    });
+                    tasks
+                        .into_iter()
+                        .map(|task| {
+                            format!(
+                                "{}  {}  {:.1}%",
+                                task.pid,
+                                task.name,
+                                task.cpu_percent.unwrap_or(0.0)
+                            )
+                        })
+                        .collect()
                 }
                 _ => Vec::new(),
             };
-            let lines = if lines.is_empty() { vec![self.tr("unavailable").into()] } else { lines };
-            let start = self.row.min(lines.len().saturating_sub(inside.height as usize));
-            frame.render_widget(Paragraph::new(lines.into_iter().skip(start).map(Line::from).collect::<Vec<_>>()).style(normal), inside);
+            let lines = if lines.is_empty() {
+                vec![self.tr("unavailable").into()]
+            } else {
+                lines
+            };
+            let start = self
+                .row
+                .min(lines.len().saturating_sub(inside.height as usize));
+            frame.render_widget(
+                Paragraph::new(
+                    lines
+                        .into_iter()
+                        .skip(start)
+                        .map(Line::from)
+                        .collect::<Vec<_>>(),
+                )
+                .style(normal),
+                inside,
+            );
         }
     }
 
@@ -1293,11 +1392,21 @@ pub fn run(mut config: Config, welcome: bool) -> io::Result<()> {
                 }
                 if let Some(selected) = app.panel_selection {
                     match key.code {
-                        KeyCode::Up => app.panel_selection = Some((selected + DASHBOARD_PANELS.len() - 1) % DASHBOARD_PANELS.len()),
-                        KeyCode::Down => app.panel_selection = Some((selected + 1) % DASHBOARD_PANELS.len()),
+                        KeyCode::Up => {
+                            app.panel_selection = Some(
+                                (selected + DASHBOARD_PANELS.len() - 1) % DASHBOARD_PANELS.len(),
+                            )
+                        }
+                        KeyCode::Down => {
+                            app.panel_selection = Some((selected + 1) % DASHBOARD_PANELS.len())
+                        }
                         KeyCode::Char(' ') => app.toggle_panel(selected),
                         KeyCode::Char('s' | 'S') => {
-                            app.notice = Some(if app.config.save().is_ok() { "saved" } else { "save_failed" });
+                            app.notice = Some(if app.config.save().is_ok() {
+                                "saved"
+                            } else {
+                                "save_failed"
+                            });
                             app.panel_selection = None;
                         }
                         KeyCode::Enter | KeyCode::Esc | KeyCode::F(4) => app.panel_selection = None,
@@ -1553,4 +1662,3 @@ mod tests {
         assert_eq!(app.section, 0);
     }
 }
-
