@@ -22,9 +22,35 @@ Available metrics depend on the Linux interfaces, permissions and utilities on y
 
 ## Install on Linux
 
-**On Linux x86_64 or ARM64**, choose the matching archive or Debian package on the [Releases page](https://github.com/qbpg/qbpg-monitor/releases). Download `SHA256SUMS` alongside it and run `sha256sum --ignore-missing -c SHA256SUMS` in the download directory.
+The current release is [**0.1.0-alpha.4**](https://github.com/qbpg/qbpg-monitor/releases/tag/v0.1.0-alpha.4), a prerelease. Choose your distribution and processor architecture below. Each download link points directly to a published release file.
 
-For an archive, this example uses the x86_64 build. On ARM64, use the archive ending in `aarch64-unknown-linux-gnu.tar.gz`.
+| Distribution | Format | x86_64 / amd64 | ARM64 / aarch64 |
+| --- | --- | --- | --- |
+| CachyOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-aarch64-unknown-linux-gnu.tar.gz) |
+| Arch Linux | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-aarch64-unknown-linux-gnu.tar.gz) |
+| Ubuntu | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_arm64.deb) |
+| Debian | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_arm64.deb) |
+| Linux Mint / Pop!_OS | `.deb` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_amd64.deb) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor_0.1.0-alpha.4_arm64.deb) |
+| Manjaro / EndeavourOS | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-aarch64-unknown-linux-gnu.tar.gz) |
+| Fedora / openSUSE | `.tar.gz` | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz) | [Download](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/qbpg-monitor-0.1.0-alpha.4-aarch64-unknown-linux-gnu.tar.gz) |
+
+The ARM64 column identifies the available build; it does not mean every listed distribution offers an ARM64 edition. Check your architecture with `uname -m`: `x86_64` means an Intel/AMD 64-bit PC, and `aarch64` means ARM64.
+
+These GNU/Linux builds use glibc and are built on Ubuntu 24.04. The table recommends a package format; it is not a list of tested distributions. Older glibc versions may be incompatible. If you see a `GLIBC_… not found` error, build from source on your system. The published archives do not target Alpine Linux (musl), Windows or macOS.
+
+### Verify your download
+
+Download [SHA256SUMS](https://github.com/qbpg/qbpg-monitor/releases/download/v0.1.0-alpha.4/SHA256SUMS) into the same directory as your chosen file, then run:
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+Check that your downloaded file is listed with `OK` before installing it.
+
+### CachyOS, Arch Linux and other archive installations
+
+Download the `.tar.gz` file for your architecture. This example uses x86_64; replace the filename with the ARM64 archive name when needed.
 
 ```sh
 tar -xzf qbpg-monitor-0.1.0-alpha.4-x86_64-unknown-linux-gnu.tar.gz
@@ -32,16 +58,33 @@ install -Dm755 qbpg-monitor "$HOME/.local/bin/qbpg-monitor"
 "$HOME/.local/bin/qbpg-monitor"
 ```
 
-For a Debian package, run `sudo apt install ./qbpg-monitor_0.1.0-alpha.4_amd64.deb` (use `arm64` on ARM64).
+If `qbpg-monitor` is not found when launched by name, add `~/.local/bin` to your shell's `PATH`, or use the full path above. This installation does not require `sudo`.
 
-To build from source, install stable Rust, Cargo and a C linker, then run these commands from a checkout.
+### Ubuntu, Debian and Debian-based distributions
+
+Download the `.deb` file for your architecture, then install it from your download directory:
+
+```sh
+sudo apt install ./qbpg-monitor_0.1.0-alpha.4_amd64.deb
+qbpg-monitor
+```
+
+On ARM64, use `qbpg-monitor_0.1.0-alpha.4_arm64.deb`. APT checks the package's declared dependencies before installation.
+
+### Build from source
+
+Install stable Rust, Cargo and a C linker. From a checkout of this repository, run:
 
 ```sh
 cargo install --locked --path .
 qbpg-monitor
 ```
 
-Uninstall with `cargo uninstall qbpg-monitor`, `sudo apt remove qbpg-monitor`, or remove `~/.local/bin/qbpg-monitor`, depending on the installation method.
+### Uninstall
+
+- Archive: remove `~/.local/bin/qbpg-monitor`.
+- Debian package: run `sudo apt remove qbpg-monitor`.
+- Cargo: run `cargo uninstall qbpg-monitor`.
 
 ## Keyboard shortcuts
 
